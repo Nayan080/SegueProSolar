@@ -108,10 +108,13 @@ export async function pvgis(point: Point, roof?: Roof | null, mode = "rooftop"):
     ...(segment ? { angle: String(Math.round(segment.tilt)), aspect: String(Math.round(segment.azimuth) - 180) } : { optimalinclination: "1" }),
   });
   return yieldCache(params.toString(), async () => {
-    const service = process.env.SOLAR_ENGINE_URL;
+    const isVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
+    const service = process.env.INTERNAL_SOLAR_ENGINE_URL || (isVercel ? undefined : process.env.SOLAR_ENGINE_URL);
     if (service) {
       try {
-        const result = await remote<{ monthly: MonthYield[] }>(new URL(`/yield?${params}`, service));
+        const url = new URL("/yield", service);
+        url.search = params.toString();
+        const result = await remote<{ monthly: MonthYield[] }>(url);
         if (result.monthly.length === 12) return result.monthly;
       } catch { /* use the TypeScript provider directly */ }
     }

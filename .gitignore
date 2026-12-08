@@ -2,6 +2,7 @@ node_modules/
 .pnpm-store/
 .tmp/
 .next/
+.vercel/
 next-env.d.ts
 dist/
 build/

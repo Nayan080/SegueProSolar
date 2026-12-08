@@ -96,3 +96,9 @@ async def solar_yield(
     position = get_solarposition(samples, lat, lon)
     return {"source": "PVGIS", "monthly": monthly,
             "midMonthNoonElevation": position["apparent_elevation"].round(1).tolist()}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=int(getenv("PORT", "8000")))

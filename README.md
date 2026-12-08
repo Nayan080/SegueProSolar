@@ -73,6 +73,35 @@ FastAPI exposes Shapely geometry and PVGIS generation estimates with pvlib
 solar-position diagnostics. The Hono API can do the geometry and PVGIS calls
 independently.
 
+## Vercel Services
+
+Import the repository as a single Vercel project, keep the Root Directory at
+the repository root, and select the **Services** framework preset. The preset
+requires Services beta access. The root [`vercel.json`](vercel.json) defines:
+
+| Service | Public routes | Internal calls |
+| --- | --- | --- |
+| `web` | `/` and the frontend routes | Browser requests use same-origin `/api/…` |
+| `api` | `/api` and `/api/…` | Calls `solar-engine` at runtime through `INTERNAL_SOLAR_ENGINE_URL` |
+| `solar-engine` | Internal | Calls the public PVGIS provider |
+
+Vercel injects `INTERNAL_SOLAR_ENGINE_URL`. Leave it out of the project
+environment settings and `.env`. If you want PostGIS in the deployment,
+configure `DATABASE_URL` for a reachable PostgreSQL database with PostGIS
+enabled and run `pnpm db:setup` against that database once. With no database
+configured, the API uses the built-in directory. Google API keys remain optional.
+
+Run the local Vercel gateway from the repository root with a current Vercel
+CLI and `uv` on your PATH:
+
+```sh
+pnpm install
+vercel dev --local --listen 3200
+```
+
+Open <http://localhost:3200> and check <http://localhost:3200/api/health>.
+Solar API requests can reach the private Python service through its binding.
+
 ## Data and estimates
 
 - The shared catalog contains 25 real providers across three tiers and 15
