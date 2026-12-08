@@ -7,7 +7,7 @@ import { dealerTiers, defaultSite, matchDealers, money, number, tierNames } from
 import type { DealerMatch, DealerQuery, DealerTier } from "@segueprosolar/shared";
 
 type Context = Pick<DealerQuery, "point" | "kw" | "segment" | "discomCode" | "central" | "state"> & { label: string };
-const defaults: Context = { point: defaultSite, label: defaultSite.name, kw: 3, segment: "residential", discomCode: "PVVNL", central: 78000, state: 0 };
+const defaults: Context = { point: defaultSite, label: defaultSite.name, kw: 3, segment: "residential", discomCode: defaultSite.discomCode, central: 78000, state: 0 };
 const notPublished = "Ask for quote";
 
 export default function Dealers() {
@@ -65,13 +65,15 @@ export default function Dealers() {
     </div>
     <div className="dealer-summary"><span><SlidersHorizontal size={17}/>{list.length} matching {list.length === 1 ? "provider" : "providers"} · {remote?.key === key ? remote.source : "Built-in directory"}</span><button className="button button-dark" disabled={compared.length < 2} onClick={() => dialog.current?.showModal()}>Compare ({compared.length}/3)</button></div>
     <p className="compact muted">Budget figures are modelled at the selected size. Distances use approximate listing locations. Check the provider’s current DISCOM registration, quoted equipment, ALMM/DCR, coverage and terms before ordering.</p>
+    <p className="compact"><a className="text-link" href="https://pmsuryaghar.gov.in/" target="_blank" rel="noreferrer">Verify PM Surya Ghar registration</a>{" · "}
+      <a className="text-link" href="https://solar.delhi.gov.in/" target="_blank" rel="noreferrer">Verify on Delhi Solar Portal</a></p>
     {context.kw === 0 && <div className="panel empty-state"><h3>Your plan has no system capacity yet</h3><p>Update the site area or target size in the planner.</p><Link href="/planner" className="button button-dark">Open planner</Link></div>}
     {context.kw > 0 && !list.length && <div className="panel empty-state"><h3>No providers match those filters</h3><button className="button button-outline" onClick={() => { setRadius("all"); setTier(""); setEligibleOnly(false); }}>Show all available providers</button></div>}
     <div className="dealer-grid">{list.map((row) => <article className="panel dealer-card" key={row.id}>
       <div className="dealer-card-top"><span className="step-icon"><Building2 size={20}/></span><span className="source-chip">{tierNames[row.tier]}</span></div>
       <h2>{row.name}</h2><p><MapPin size={15}/> {row.city} · {number(row.km, 1)} km</p>
       <dl><div><dt>Indicative rate</dt><dd>₹{number(row.rate / 1000, 1)}/Wp</dd></div><div><dt>Est. net budget</dt><dd>{money(row.net)}</dd></div></dl>
-      <small>{row.eligible ? `Published listing for ${context.discomCode} · confirm ALMM/DCR` : "Confirm registration and ALMM/DCR"}</small>
+      <small><span className="source-chip">{row.eligible ? `Published listing · ${context.discomCode}` : "Registration unverified"}</span>{" · "}Confirm ALMM/DCR from the quoted module</small>
       <div className="dealer-card-foot"><label className="check"><input type="checkbox" checked={picks.includes(row.id)} disabled={compared.length >= 3 && !picks.includes(row.id)} onChange={() => toggle(row)}/> Compare</label>{row.source && <a href={row.source} target="_blank" rel="noreferrer">Source <ArrowUpRight size={15}/></a>}</div>
     </article>)}</div>
     <dialog ref={dialog} className="compare-dialog" aria-labelledby="comparison-title">

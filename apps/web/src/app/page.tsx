@@ -78,7 +78,7 @@ export default function Home() {
             <button className="button button-amber">Start planning <ArrowRight size={18}/></button>
           </form><LocationButton variant="hero-location" locating={location.locating} locate={() => { setLocationError(""); location.locate(); }}/></div>
           {locationError && <p className="location-alert" role="alert">{locationError}</p>}
-          <div className="quick-cities"><span>Try</span>{["Ghaziabad", "Pune", "Ahmedabad"].map((city) => <Link href={`/planner?q=${city}`} key={city}>{city}<ChevronRight size={13}/></Link>)}</div>
+          <div className="quick-cities"><span>Try</span>{["New Delhi", "Ghaziabad", "Pune"].map((city) => <Link href={`/planner?q=${city}`} key={city}>{city}<ChevronRight size={13}/></Link>)}</div>
         </motion.div>
         <a href="#journey" className="hero-scroll" aria-label="Explore the solar planning journey"><ArrowDown size={19}/></a>
       </div>

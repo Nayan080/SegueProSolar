@@ -11,6 +11,7 @@ export const discoms = [
   ["PVVNL", "Paschimanchal Vidyut Vitran Nigam", "Uttar Pradesh", 6.5, 8.5, "https://pvvnl.org/public/en/20/53/Tarrif-Order", 500],
   ["MVVNL", "Madhyanchal Vidyut Vitran Nigam", "Uttar Pradesh", 6.5, 8.5, "https://www.uprvunl.org/sites/default/files/Public%20Notice/Letter_No.%20276-with-all-attachment-06.07.2026.pdf#page=9", 500],
   ["NPCL", "Noida Power Company", "Uttar Pradesh", 6.5, 8.5, "https://www.uperc.org/", 500],
+  ["NDMC", "New Delhi Municipal Council", "Delhi", 6.5, 8.5, "https://www.ndmc.gov.in/", 500],
   ["BRPL", "BSES Rajdhani Power", "Delhi", 6.5, 8.5, "https://www.derc.gov.in/", 500],
   ["BYPL", "BSES Yamuna Power", "Delhi", 6.5, 8.5, "https://www.derc.gov.in/", 500],
   ["TPDDL", "Tata Power Delhi Distribution", "Delhi", 6.5, 8.5, "https://www.derc.gov.in/", 500],
@@ -36,7 +37,7 @@ const cityRows = [
   ["Greater Noida", 28.4744, 77.5040, "NPCL", "201310"],
   ["Meerut", 28.9845, 77.7064, "PVVNL", "250001"],
   ["Lucknow", 26.8467, 80.9462, "MVVNL", "226001"],
-  ["New Delhi", 28.6139, 77.2090, "BRPL", "110001", "Delhi"],
+  ["New Delhi", 28.6139, 77.2090, "NDMC", "110001", "Delhi"],
   ["East Delhi", 28.6284, 77.2923, "BYPL", "110092"],
   ["North Delhi", 28.7196, 77.1367, "TPDDL", "110034"],
   ["Gurugram", 28.4595, 77.0266, "DHBVN", "122001", "Gurgaon"],
@@ -55,7 +56,7 @@ export const cities = cityRows.map(([city, lat, lng, discomCode, pin, ...extra])
   state: discoms.find(({ code }) => code === discomCode)?.state,
   approximate: true,
 }));
-export const defaultSite: Site = cities[0];
+export const defaultSite: Site = cities.find(({ city }) => city === "New Delhi")!;
 export function knownPlace(query: string): Site | undefined {
   const trimmed = query.trim().toLowerCase().replace(/,\s*india$/, "");
   return cities.find(({ city, aliases }) => [city, ...aliases].some((value) => value.toLowerCase() === trimmed));
@@ -89,7 +90,7 @@ export function inferIndianDiscom(address: IndiaAddress): string {
   return "";
 }
 export const presets = [
-  { label: "3 kW Home", city: "Ghaziabad", segment: "residential", kw: 3, bill: 3000 },
+  { label: "3 kW Home", city: "New Delhi", segment: "residential", kw: 3, bill: 3000 },
   { label: "10 kW Commercial", city: "Pune", segment: "commercial", kw: 10, bill: 18000 },
   { label: "100 kW Factory", city: "Ahmedabad", segment: "industrial", kw: 100, bill: 150000 },
 ] as const;

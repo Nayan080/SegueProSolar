@@ -5,6 +5,24 @@ import { boolean, check, customType, index, integer, jsonb, numeric, pgTable, se
 // core PostgreSQL schema builder does not yet model geography natively.
 const geographyPoint = customType<{ data: string }>({ dataType: () => "geography(Point,4326)" });
 const geographyPolygon = customType<{ data: string }>({ dataType: () => "geography(Polygon,4326)" });
+const utilityBoundary = customType<{ data: string }>({ dataType: () => "geometry(MultiPolygon,4326)" });
+
+export const utilityRegionsTable = pgTable("utility_regions", {
+  id: serial("id").primaryKey(),
+  countryCode: varchar("country_code", { length: 2 }).notNull(),
+  regionCode: text("region_code").notNull(),
+  utilityCode: text("utility_code").notNull(),
+  currencyCode: varchar("currency_code", { length: 3 }).notNull(),
+  avgTariffLocal: numeric("avg_tariff_local", { precision: 12, scale: 4 }).notNull(),
+  centralSubsidyRules: jsonb("central_subsidy_rules_json").notNull(),
+  localSubsidyRules: jsonb("local_subsidy_rules_json").notNull(),
+  boundaryGeom: utilityBoundary("boundary_geom").notNull(),
+  source: text("source").notNull(),
+  priority: integer("priority").notNull().default(0),
+}, (t) => [
+  uniqueIndex("utility_regions_code_source_uq").on(t.countryCode, t.regionCode, t.utilityCode, t.source),
+  index("utility_regions_boundary_gix").using("gist", t.boundaryGeom),
+]);
 
 export const siteAssessments = pgTable("site_assessments", {
   id: uuid("id").defaultRandom().primaryKey(),

@@ -14,8 +14,9 @@ pnpm dev
 Open <http://localhost:3000>. The Hono API listens at <http://127.0.0.1:4000/health>.
 If these ports are in use, set `PORT` or `API_PORT` in your shell before
 starting the dev command.
-The default setup uses Leaflet, Esri imagery, toggleable CARTO reference
-labels, submitted Nominatim searches and live PVGIS. Built-in city and PIN
+The planner starts in New Delhi and uses Leaflet, Esri imagery and reference
+tiles, submitted Nominatim searches and live PVGIS. No GIS API keys are required.
+Esri imagery is a hosted service with its own terms. Built-in city and PIN
 centres provide approximate results when address lookup is unavailable.
 It loads the built-in dealer
 directory when PostGIS is unavailable. With network access unavailable, the
@@ -23,27 +24,38 @@ planner uses a labelled illustrative sunlight profile.
 
 Use **Use My Current Location** on localhost or HTTPS to set the site pin and
 see the browser's reported accuracy. You can drag the pin and edit drawn
-vertices at rooftop zoom. Drawing area on either map uses the WGS84
-ellipsoid. A suggested DISCOM should be confirmed from the electricity bill.
+vertices at rooftop zoom. If geolocation fails, the planner returns to New Delhi.
+**Click roof** uses mapped OpenStreetMap buildings via Overpass. Missing
+footprints can be traced by hand. A footprint measures the plan view of the
+building and cannot reveal tilt, shading, obstructions or structural suitability.
+The planner uses GeographicLib's WGS84 ellipsoid after clipping obstacle
+overlaps. Public GIS services may be unavailable or rate limited.
 
 ### Enable optional providers
 
 Copy `.env.example` to `.env` in the monorepo root and restart `pnpm dev`
 after changing settings.
 
-- Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for top-down Google hybrid maps and
-  India-only Places autocomplete. Use a browser key restricted to your
-  domain with Maps JavaScript API and Places API (New) enabled.
-- Set server-only `GOOGLE_MAPS_API_KEY` for Google Places and Solar, or use
-  `GOOGLE_SOLAR_API_KEY` to split the Solar credential. Roof scan coverage varies.
-  The map allows manual drawing when a roof scan is unavailable.
 - Configure `NOMINATIM_URL` and `NOMINATIM_USER_AGENT` for your deployment.
   Set `NOMINATIM_REVERSE_URL` if reverse lookup is at a different base path.
   Public OSM lookup is intended for light use and runs on form submission
   with caching, app identification, attribution and a per-process rate limit.
   Use a managed or self-hosted endpoint for a production deployment.
-- Set `SOLAR_PROVIDER_MODE=mock` for repeatable sunlight estimates without PVGIS
-  or Google Solar.
+- Set `OVERPASS_URL` to use another compatible Overpass instance.
+- Set `SOLAR_PROVIDER_MODE=mock` for an illustrative regional sunlight profile
+  without PVGIS. Live PVGIS yield is cached by 0.05° grid cell and mounting type.
+
+### Utility and incentive data
+
+The `utility_regions` table and bundled fallback cover indicative zones for
+NDMC, BRPL, BYPL, TPDDL and PVVNL. These are **planning polygons**, and adjacent
+connections may use a different utility. Confirm the provider on the bill.
+Authoritative regional MultiPolygons can be loaded in PostGIS with country,
+currency, tariff, and subsidy metadata. Indian pricing remains the planner default.
+The Delhi estimate applies the September 2026 capital subsidy rules when enabled.
+Use legacy GBI only for an existing eligible installation. Verify eligibility at
+[Delhi Solar Portal](https://solar.delhi.gov.in/) or the
+[PM Surya Ghar portal](https://pmsuryaghar.gov.in/).
 
 ### Use PostGIS
 
@@ -89,7 +101,7 @@ Vercel injects `INTERNAL_SOLAR_ENGINE_URL`. Leave it out of the project
 environment settings and `.env`. If you want PostGIS in the deployment,
 configure `DATABASE_URL` for a reachable PostgreSQL database with PostGIS
 enabled and run `pnpm db:setup` against that database once. With no database
-configured, the API uses the built-in directory. Google API keys remain optional.
+configured, the API uses the built-in directory and utility polygons.
 
 Run the local Vercel gateway from the repository root with a current Vercel
 CLI and `uv` on your PATH:

@@ -1,10 +1,16 @@
-import { dealerDirectory, discoms, installationSegments, upPolicy } from "@segueprosolar/shared";
+import { dealerDirectory, discoms, installationSegments, upPolicy, utilityRegions } from "@segueprosolar/shared";
 import { sql } from "drizzle-orm";
 import { db, pool } from "./client.js";
-import { dealers, discomTariffs } from "./schema.js";
+import { dealers, discomTariffs, utilityRegionsTable } from "./schema.js";
 
 try {
   await db.transaction(async (tx) => {
+    for (const region of utilityRegions) {
+      await tx.insert(utilityRegionsTable).values({
+        ...region, avgTariffLocal: String(region.avgTariffLocal),
+        boundaryGeom: sql`ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(region.boundary)}::text), 4326)`,
+      }).onConflictDoNothing();
+    }
     for (const dealer of dealerDirectory) {
       await tx.insert(dealers).values({
         name: dealer.name, tier: dealer.tier,

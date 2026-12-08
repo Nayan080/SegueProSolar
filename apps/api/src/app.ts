@@ -4,6 +4,7 @@ import { assessGeometry, assessmentModes, dealerSorts, dealerTiers, discoms, est
 import { geocode, getSolar, reverseGeocode } from "./providers.js";
 import { findDealers } from "./db/directory.js";
 import { createProposal } from "./proposal.js";
+import { buildingFootprint, detectUtility } from "./gis.js";
 
 const app = new Hono();
 app.get("/health", (c) => c.json({ status: "ok", service: "segueprosolar-api" }));
@@ -21,6 +22,7 @@ const input = z.object({
   mounting: z.enum(["flush", "elevated"]), bill: amount, tariff: z.number().positive().max(100), areaSqm: amount.nullable(),
   sanctionedKw: amount.nullable(), gridCapKw: amount.nullable(), requestedKw: amount.nullable(),
   households: z.number().int().min(1).max(100000), dcr: z.boolean(), confirmStateTopUp: z.boolean(), statePerKw: amount, stateCap: amount,
+  delhi: z.boolean().optional(), legacyGbi: z.boolean().optional(), localRwaRate: amount.optional(),
   incomeTaxRate: z.number().min(0).max(1), gstRate: z.number().min(0).max(1), claimItc: z.boolean(), halfYear: z.boolean(),
 });
 const dealerQuery = z.object({
@@ -28,34 +30,49 @@ const dealerQuery = z.object({
   radius: z.number().positive().max(5000).nullable(), central: amount, state: amount, eligibleOnly: z.boolean(),
   tier: z.enum(dealerTiers).optional(), sort: z.enum(dealerSorts),
 });
-const roof = z.object({
-  quality: z.string().max(20), date: z.string().max(30).nullable(), maxPanels: amount,
-  usableSqm: amount.nullable(), panelWatts: z.number().positive().max(2000),
-  segments: z.array(z.object({ tilt: amount, azimuth: amount, areaSqm: amount, sunshineHours: amount.nullable() })).max(250),
-  configs: z.array(z.object({ count: z.number().positive().max(100000), annualKwh: amount })).max(5000),
-});
 const resource = z.object({
-  source: z.enum(["PVGIS", "Planning assumption"]),
+  source: z.enum(["PVGIS", "Regional planning estimate", "Planning assumption"]),
   monthly: z.array(z.object({ month: z.string().max(10), kwhPerKw: amount, irradiation: amount.nullable() })).length(12),
-  roof: roof.nullable(), roofStatus: z.string().max(250),
 });
 const proposal = z.object({ site, input, solar: resource.optional(), polygon: ring });
 
-app.get("/api/geocode", async (c) => {
+app.get("/api/geocode", (c) => c.redirect(`/api/gis/geocode?q=${encodeURIComponent(c.req.query("q") ?? "")}`, 307));
+app.get("/api/gis/geocode", async (c) => {
   const query = z.string().trim().min(2).max(180).safeParse(c.req.query("q"));
   if (!query.success) return c.json({ error: "Enter an Indian address, city or PIN." }, 400);
   try { return c.json(await geocode(query.data)); }
   catch { return c.json({ error: "Address search is temporarily unavailable. Try a major city or use the map pin." }, 503); }
 });
-app.get("/api/reverse-geocode", async (c) => {
-  const coordinate = z.string().trim().min(1).transform(Number);
-  const parsed = z.object({ lat: coordinate, lng: coordinate }).pipe(point).safeParse(c.req.query());
+const coordinate = z.string().trim().min(1).transform(Number);
+const queryPoint = z.object({ lat: coordinate, lng: coordinate }).pipe(point);
+app.get("/api/reverse-geocode", (c) => c.redirect(`/api/gis/reverse-geocode?${new URLSearchParams(c.req.query())}`, 307));
+app.get("/api/gis/reverse-geocode", async (c) => {
+  const parsed = queryPoint.safeParse(c.req.query());
   if (!parsed.success) return c.json({ error: "Enter valid coordinates inside India." }, 400);
   c.header("Cache-Control", "private, no-store");
   try {
     const found = await reverseGeocode(parsed.data);
     return found ? c.json(found) : c.json({ error: "No Indian address found for this pin." }, 404);
   } catch { return c.json({ error: "The address could not be looked up. Your map pin can still be used." }, 503); }
+});
+app.get("/api/gis/building-footprint", async (c) => {
+  const parsed = queryPoint.safeParse(c.req.query());
+  if (!parsed.success) return c.json({ error: "Enter valid site coordinates." }, 400);
+  return c.json(await buildingFootprint(parsed.data));
+});
+app.get("/api/gis/detect-utility", async (c) => {
+  const parsed = z.object({ lat: coordinate, lng: coordinate }).pipe(
+    z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+  ).safeParse(c.req.query());
+  if (!parsed.success) return c.json({ error: "Enter valid site coordinates." }, 400);
+  return c.json({ utility: await detectUtility(parsed.data) });
+});
+app.get("/api/gis/irradiance", async (c) => {
+  const parsed = queryPoint.safeParse(c.req.query());
+  const kw = z.coerce.number().min(0).max(100000).safeParse(c.req.query("kw") ?? "1");
+  if (!parsed.success || !kw.success) return c.json({ error: "Enter valid coordinates and system capacity." }, 400);
+  const resource = await getSolar(parsed.data, c.req.query("mode") === "open_land" ? "open_land" : "rooftop");
+  return c.json({ ...resource, kw: kw.data, monthly: resource.monthly.map((month) => ({ ...month, kwh: month.kwhPerKw * kw.data })) });
 });
 app.post("/api/solar", async (c) => {
   const parsed = z.object({ point, mode: z.enum(assessmentModes) }).safeParse(await c.req.json().catch(() => null));
@@ -85,7 +102,7 @@ app.post("/api/proposal", async (c) => {
     point: site, kw: model.kw, segment: input.segment, discomCode: site.discomCode,
     radius: null, central: model.central, state: model.state, eligibleOnly: false, sort: "distance",
   });
-  const source = solar.roof ? `${solar.source}. Includes solar data from Google.` : solar.source;
+  const source = solar.source;
   return c.body(createProposal(site, input.areaSqm, polygon, model, directory.dealers, source), 200, {
     "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="segueprosolar-proposal.pdf"',
     "Cache-Control": "no-store",

@@ -1,12 +1,12 @@
 import { fallbackSolar, inferIndianDiscom, isIndiaPoint, knownPlace, months } from "@segueprosolar/shared";
-import type { IndiaAddress, Point, Site, SolarResource, Roof, MonthYield } from "@segueprosolar/shared";
+import type { IndiaAddress, Point, Site, SolarResource, MonthYield } from "@segueprosolar/shared";
 
 async function remote<T>(url: URL, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(6500) });
+  const response = await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(6500) });
   if (!response.ok) throw new Error(`Provider returned HTTP ${response.status}`);
   return response.json() as Promise<T>;
 }
-function cache<K, V>(ttl: number) {
+export function cache<K, V>(ttl: number) {
   const entries = new Map<K, { expires: number; value: Promise<V> }>();
   return async (key: K, read: () => Promise<V>): Promise<V> => {
     const existing = entries.get(key);
@@ -23,7 +23,6 @@ function cache<K, V>(ttl: number) {
 const geocodeCache = cache<string, Site[]>(86400000);
 const reverseCache = cache<string, Site | null>(86400000);
 let nextNominatimRequest = 0;
-type GooglePlace = { formattedAddress?: string; displayName?: { text: string }; location?: { latitude: number; longitude: number }; addressComponents?: { shortText: string; longText?: string; types: string[] }[] };
 type NominatimPlace = { display_name?: string; lat?: string; lon?: string; address?: Record<string, string>; };
 function toSite(name: string, address: IndiaAddress, point: Point): Site {
   return { ...address, city: address.city ?? address.locality ?? address.district ?? address.state ?? "India", ...point, name, discomCode: inferIndianDiscom(address) };
@@ -38,13 +37,6 @@ function nominatimAddress(row: NominatimPlace): IndiaAddress {
     pin: address.postcode,
   };
 }
-function googleAddress(place: GooglePlace): IndiaAddress {
-  const part = (type: string) => {
-    const component = place.addressComponents?.find(({ types }) => types.includes(type));
-    return component?.longText ?? component?.shortText;
-  };
-  return { locality: part("sublocality_level_1") ?? part("sublocality"), city: part("locality"), district: part("administrative_area_level_3") ?? part("administrative_area_level_2"), state: part("administrative_area_level_1"), pin: part("postal_code") };
-}
 async function nominatim<T>(method: "search" | "reverse", params: Record<string, string>) {
   const search = new URL(process.env.NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/search");
   const url = method === "reverse" ? new URL(process.env.NOMINATIM_REVERSE_URL ?? "reverse", search) : search;
@@ -54,27 +46,11 @@ async function nominatim<T>(method: "search" | "reverse", params: Record<string,
   nextNominatimRequest = now + wait + 1100;
   if (wait) await new Promise((done) => setTimeout(done, wait));
   url.search = new URLSearchParams({ ...params, format: "jsonv2", addressdetails: "1", "accept-language": "en" }).toString();
-  return remote<T>(url, { headers: { "User-Agent": process.env.NOMINATIM_USER_AGENT || "SegueProSolar/1.0 solar-planner" } });
+  return remote<T>(url, { headers: { "User-Agent": process.env.NOMINATIM_USER_AGENT || "SegueProSolar/1.0" } });
 }
 export async function geocode(query: string): Promise<Site[]> {
   const fallback = knownPlace(query);
   return geocodeCache(query.toLowerCase(), async () => {
-    const googleKey = process.env.GOOGLE_MAPS_API_KEY;
-    if (googleKey) {
-      try {
-        const result = await remote<{ places?: GooglePlace[] }>(new URL("https://places.googleapis.com/v1/places:searchText"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Goog-Api-Key": googleKey, "X-Goog-FieldMask": "places.formattedAddress,places.displayName,places.location,places.addressComponents" },
-          body: JSON.stringify({ textQuery: `${query}, India`, regionCode: "IN", pageSize: 5 }),
-        });
-        const places = (result.places ?? []).flatMap((place) => {
-          if (!place.location || !place.addressComponents?.some((part) => part.types.includes("country") && part.shortText === "IN")) return [];
-          const point = { lat: place.location.latitude, lng: place.location.longitude };
-          return isIndiaPoint(point) ? [toSite(place.formattedAddress ?? place.displayName?.text ?? query, googleAddress(place), point)] : [];
-        });
-        if (places.length) return places.slice(0, 5);
-      } catch { /* continue with the configured OSM provider */ }
-    }
     const term: Record<string, string> = /^\d{6}$/.test(query) ? { postalcode: query } : { q: query };
     const rows = await nominatim<NominatimPlace[]>("search", { ...term, countrycodes: "in", limit: "6" });
     const sites = rows.flatMap((row) => {
@@ -100,12 +76,11 @@ export async function reverseGeocode(point: Point): Promise<Site | null> {
 
 type PvgisRow = { month: number; E_m: number; "H(i)_m": number };
 const yieldCache = cache<string, MonthYield[]>(3600000);
-export async function pvgis(point: Point, roof?: Roof | null, mode = "rooftop"): Promise<MonthYield[]> {
-  const segment = roof?.segments.slice().sort((a, b) => b.areaSqm - a.areaSqm)[0];
+export async function pvgis(point: Point, mode = "rooftop"): Promise<MonthYield[]> {
   const params = new URLSearchParams({
-    lat: point.lat.toFixed(4), lon: point.lng.toFixed(4), peakpower: "1", loss: "14", outputformat: "json",
+    lat: (Math.round(point.lat * 20) / 20).toFixed(2), lon: (Math.round(point.lng * 20) / 20).toFixed(2), peakpower: "1", loss: "14", outputformat: "json",
     mountingplace: mode === "open_land" ? "free" : "building",
-    ...(segment ? { angle: String(Math.round(segment.tilt)), aspect: String(Math.round(segment.azimuth) - 180) } : { optimalinclination: "1" }),
+    optimalinclination: "1",
   });
   return yieldCache(params.toString(), async () => {
     const isVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
@@ -127,42 +102,8 @@ export async function pvgis(point: Point, roof?: Roof | null, mode = "rooftop"):
   });
 }
 
-type GoogleRoof = {
-  imageryQuality: string; imageryDate?: { year: number; month: number; day: number };
-  center?: { latitude: number; longitude: number };
-  boundingBox?: { sw: { latitude: number; longitude: number }; ne: { latitude: number; longitude: number } };
-  solarPotential?: {
-    maxArrayPanelsCount: number; maxArrayAreaMeters2: number; panelCapacityWatts: number;
-    roofSegmentStats?: { pitchDegrees: number; azimuthDegrees: number; stats: { areaMeters2: number; sunshineQuantiles?: number[] } }[];
-    solarPanelConfigs?: { panelsCount: number; yearlyEnergyDcKwh: number }[];
-  };
-};
-async function googleRoof(point: Point, key: string): Promise<Roof | null> {
-  const url = new URL("https://solar.googleapis.com/v1/buildingInsights:findClosest");
-  url.search = new URLSearchParams({ "location.latitude": String(point.lat), "location.longitude": String(point.lng), requiredQuality: "BASE", key }).toString();
-  const result = await remote<GoogleRoof>(url);
-  const bounds = result.boundingBox;
-  const potential = result.solarPotential;
-  if (!bounds || !potential || !potential.panelCapacityWatts || !potential.maxArrayPanelsCount) return null;
-  if (point.lat < bounds.sw.latitude || point.lat > bounds.ne.latitude || point.lng < bounds.sw.longitude || point.lng > bounds.ne.longitude) return null;
-  const date = result.imageryDate;
-  return {
-    quality: result.imageryQuality, date: date ? [date.year, date.month, date.day].map((n) => String(n).padStart(2, "0")).join("-") : null,
-    maxPanels: potential.maxArrayPanelsCount, usableSqm: potential.maxArrayAreaMeters2 ?? null,
-    panelWatts: potential.panelCapacityWatts,
-    segments: (potential.roofSegmentStats ?? []).map(({ pitchDegrees, azimuthDegrees, stats }) => ({ tilt: pitchDegrees, azimuth: azimuthDegrees, areaSqm: stats.areaMeters2, sunshineHours: stats.sunshineQuantiles?.[5] ?? null })),
-    configs: (potential.solarPanelConfigs ?? []).filter((config) => config.panelsCount > 0).map(({ panelsCount, yearlyEnergyDcKwh }) => ({ count: panelsCount, annualKwh: yearlyEnergyDcKwh * .86 })),
-  };
-}
 export async function getSolar(point: Point, mode: string): Promise<SolarResource> {
-  const key = process.env.GOOGLE_SOLAR_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
-  let roof: Roof | null = null;
-  let roofStatus = mode === "open_land" ? "Draw the boundary of the usable land." : "Automatic roof scans are unavailable. Draw your roof to estimate usable area and solar generation.";
-  if (process.env.SOLAR_PROVIDER_MODE === "mock") return fallbackSolar();
-  if (mode === "rooftop" && key) {
-    roof = await googleRoof(point, key).catch(() => null);
-    roofStatus = roof ? "Google Solar found roof imagery for this pin." : "No Google roof scan for this pin. Draw the roof to measure it.";
-  }
-  try { return { source: "PVGIS", monthly: await pvgis(point, roof, mode), roof, roofStatus }; }
-  catch { return { ...fallbackSolar(), roof, roofStatus }; }
+  if (process.env.SOLAR_PROVIDER_MODE === "mock") return fallbackSolar(point);
+  try { return { source: "PVGIS", monthly: await pvgis(point, mode) }; }
+  catch { return fallbackSolar(point); }
 }

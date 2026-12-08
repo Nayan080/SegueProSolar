@@ -14,7 +14,6 @@ export default function nextConfig(phase: string): NextConfig {
       config.resolve.extensionAlias = { ...config.resolve.extensionAlias, ".js": [".js", ".ts", ".tsx"] };
       return config;
     },
-    env: { NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "" },
     async rewrites() {
       // The Vercel gateway sends /api requests directly to the Hono service.
       if (process.env.VERCEL === "1" || process.env.VERCEL_ENV) return [];

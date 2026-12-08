@@ -5,21 +5,18 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Download, MapPin, ScanLine, Search, Shapes, Sun, Trash2, Undo2 } from "lucide-react";
-import { APIProvider } from "@vis.gl/react-google-maps";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { assessGeometry, defaultInputs, defaultSite, discoms, estimate, fallbackSolar, installationSegments, isIndiaPoint, knownPlace, money, number, panelTypes, presets, systemTypes, upPolicy } from "@segueprosolar/shared";
-import type { DealerQuery, EstimateInput, Point, Site, SolarResource } from "@segueprosolar/shared";
+import { assessGeometry, defaultInputs, defaultSite, discoms, detectUtilityLocally, delhiPolicy, estimate, monthlyEmi, fallbackSolar, installationSegments, isIndiaPoint, knownPlace, money, number, panelTypes, presets, systemTypes, upPolicy } from "@segueprosolar/shared";
+import type { DealerQuery, EstimateInput, Point, Site, SolarResource, UtilityDetection } from "@segueprosolar/shared";
 import { SolarCharts } from "./charts";
 import { LocationButton, useCurrentLocation } from "../current-location";
 import type { LocationFix } from "../current-location";
-import { GoogleSuggestions } from "./google-suggestions";
 import type { GPSFix, Vertex } from "./site-map";
 
 const SiteMap = dynamic(() => import("./site-map"), { ssr: false, loading: () => <div className="map-canvas map-loading">Loading satellite map…</div> });
 const segments = { residential: "Residential", rwa: "Housing society (RWA)", commercial: "Commercial", industrial: "Industrial" };
-type Tool = "pin" | "boundary" | "obstacle" | "edit";
+type Tool = "auto" | "pin" | "boundary" | "obstacle" | "edit";
 type SearchResult = { results: Site[]; message?: string };
-const browserMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
 function gpsFromQuery(params: { get(name: string): string | null }): LocationFix | null {
   if (params.get("source") !== "gps") return null;
@@ -36,7 +33,7 @@ function pinnedSite(point: Point): Site {
 }
 function withTariff(previous: EstimateInput, code: string, segment = previous.segment): EstimateInput {
   const utility = discoms.find((entry) => entry.code === code);
-  return { ...previous, segment, confirmStateTopUp: false,
+  return { ...previous, segment, confirmStateTopUp: false, legacyGbi: false,
     tariff: (segment === "commercial" || segment === "industrial" ? utility?.businessRate : utility?.homeRate) ?? 7 };
 }
 
@@ -58,12 +55,16 @@ export default function Planner() {
   const [tool, setTool] = useState<Tool>("pin");
   const [selectedVertex, setSelectedVertex] = useState<Vertex | null>(null);
   const [labels, setLabels] = useState(true);
-  const [google, setGoogle] = useState(true);
   const [mapError, setMapError] = useState(false);
   const [labelError, setLabelError] = useState(false);
-  const [solar, setSolar] = useState<SolarResource>(fallbackSolar);
+  const [footprintStatus, setFootprintStatus] = useState("Click a mapped building or draw a roof or plot.");
+  const [osmFootprint, setOsmFootprint] = useState(false);
+  const activeFootprint = useRef<AbortController | null>(null);
+  const [solar, setSolar] = useState<SolarResource>(() => fallbackSolar(initialSite));
+  const [loanYears, setLoanYears] = useState(5);
+  const [interest, setInterest] = useState(9);
+  const [utilityMatch, setUtilityMatch] = useState<UtilityDetection | null>(null);
   const [solarBusy, setSolarBusy] = useState(true);
-  const [scanRevision, setScanRevision] = useState(0);
   const [measureError, setMeasureError] = useState("");
   const [locationError, setLocationError] = useState("");
   const [gps, setGps] = useState<GPSFix | null>(initialGps?.accuracy != null ? { point: initialGps.point, accuracy: initialGps.accuracy } : null);
@@ -73,7 +74,6 @@ export default function Planner() {
   const activeSearch = useRef<AbortController | null>(null);
   const activeReverse = useRef<AbortController | null>(null);
   const manualUtility = useRef<string | null>(null);
-  const [suggest, setSuggest] = useState(false);
   const [pdf, setPdf] = useState({ busy: false, error: "" });
   const reduce = useReducedMotion();
   const [fields, setFields] = useState<EstimateInput>(() => {
@@ -82,14 +82,20 @@ export default function Planner() {
       tariff: (preset && preset.segment !== "residential" ? utility?.businessRate : utility?.homeRate) ?? 7 };
   });
   const utility = discoms.find((entry) => entry.code === site.discomCode);
+  const rules = utilityMatch?.utilityCode === site.discomCode ? utilityMatch.localSubsidyRules : null;
   const area = useMemo(() => {
     try { return assessGeometry(polygon, obstacles); } catch { return null; }
   }, [polygon, obstacles]);
   const input = useMemo<EstimateInput>(() => ({
-    ...fields, areaSqm: polygon.length >= 3 ? area?.usableSqm ?? 0 : fields.mode === "rooftop" ? solar.roof?.usableSqm ?? null : null,
-    statePerKw: utility?.statePerKw ?? 0, stateCap: utility?.stateCap ?? 0,
-  }), [fields, solar, utility, area, polygon.length]);
+    ...fields, delhi: utility?.state === "Delhi", areaSqm: polygon.length >= 3 ? area?.usableSqm ?? 0 : null,
+    statePerKw: rules?.residentialRate ?? utility?.statePerKw ?? 0,
+    stateCap: rules?.residentialCap ?? utility?.stateCap ?? 0, localRwaRate: rules?.rwaRate,
+  }), [fields, utility, rules, area, polygon.length]);
   const model = useMemo(() => estimate(input, solar), [input, solar]);
+  const emi = monthlyEmi(model.net, interest / 100, loanYears);
+  const annualCo2 = model.annualKwh * .7;
+  const share = new URL("https://wa.me/");
+  share.searchParams.set("text", `SegueProSolar estimate: ${number(model.kw, 1)} kW, ${number(model.annualKwh)} kWh/year, estimated outlay ${money(model.net)}.`);
 
   function applyTariff(code: string, segment = fields.segment) {
     setFields((previous) => withTariff(previous, code, segment));
@@ -101,15 +107,15 @@ export default function Planner() {
     setSite(selected);
     setCenter(selected);
     setQuery(selected.name);
-    setGps(null); setReverseTarget(null); setReverseMessage(""); setSearching(false); setSuggest(false);
+    setGps(null); setReverseTarget(null); setReverseMessage(""); setSearching(false);
     setLocationError(""); setSelectedVertex(null);
     setSearch({ results: [] });
     setDraft([]); setPolygon([]); setObstacles([]); setTool("pin"); setMeasureError("");
+    activeFootprint.current?.abort(); setOsmFootprint(false); setFootprintStatus("Click a mapped building or draw a roof or plot.");
     setFields((previous) => withTariff(previous, selected.discomCode));
   }, []);
   const runSearch = useCallback(async (value: string) => {
     activeSearch.current?.abort();
-    setSuggest(false);
     const trimmed = value.trim();
     if (trimmed.length < 2) { setSearching(false); setSearch({ results: [], message: "Enter a city, street address, or PIN code." }); return; }
     const controller = new AbortController();
@@ -118,7 +124,7 @@ export default function Planner() {
     setSearching(true);
     setSearch({ results: [] });
     try {
-      const response = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`, { signal });
+      const response = await fetch(`/api/gis/geocode?q=${encodeURIComponent(trimmed)}`, { signal });
       if (!response.ok) throw new Error();
       const results: Site[] = await response.json();
       if (!signal.aborted) {
@@ -145,7 +151,8 @@ export default function Planner() {
     setReverseMessage("Looking up the address for this pin…");
     if (accuracy !== null) setGps({ point, accuracy });
   }, (message) => {
-    setLocationError(message);
+    chooseSite(defaultSite);
+    setLocationError(message + " The map has returned to New Delhi.");
     searchInput.current?.focus();
   });
   useEffect(() => {
@@ -156,7 +163,7 @@ export default function Planner() {
     const query = new URLSearchParams({ lat: String(reverseTarget.lat), lng: String(reverseTarget.lng) });
     void (async () => {
       try {
-        const response = await fetch(`/api/reverse-geocode?${query}`, { signal });
+        const response = await fetch(`/api/gis/reverse-geocode?${query}`, { signal });
         if (!response.ok) {
           if (response.status === 404) {
             if (!signal.aborted) setReverseMessage("No Indian address was found for this pin. Check the map or search manually.");
@@ -166,10 +173,10 @@ export default function Planner() {
         }
         const found: Site = await response.json();
         if (signal.aborted) return;
-        const discomCode = manualUtility.current ?? found.discomCode;
-        setSite({ ...found, discomCode });
-        if (manualUtility.current === null) setFields((previous) => withTariff(previous, discomCode));
-        setReverseMessage(discomCode ? "" : "Select your electricity provider from the bill.");
+        const suggested = detectUtilityLocally(found)?.utilityCode ?? found.discomCode;
+        setSite((previous) => ({ ...found, discomCode: manualUtility.current ?? (previous.discomCode || suggested) }));
+        if (manualUtility.current === null && !detectUtilityLocally(found) && found.discomCode) setFields((previous) => withTariff(previous, found.discomCode));
+        setReverseMessage("");
       } catch {
         if (!signal.aborted) setReverseMessage("Address lookup is unavailable. Your pin coordinates are still set.");
       }
@@ -179,10 +186,11 @@ export default function Planner() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setSolar(fallbackSolar()); setSolarBusy(true);
+    setSolar(fallbackSolar(site)); setSolarBusy(true);
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch("/api/solar", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ point: { lat: site.lat, lng: site.lng }, mode: fields.mode }) });
+        const params = new URLSearchParams({ lat: String(site.lat), lng: String(site.lng), mode: fields.mode });
+        const response = await fetch(`/api/gis/irradiance?${params}`, { signal: controller.signal });
         if (response.ok) {
           const found: SolarResource = await response.json();
           if (!controller.signal.aborted) setSolar(found);
@@ -191,7 +199,26 @@ export default function Planner() {
       finally { if (!controller.signal.aborted) setSolarBusy(false); }
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [site.lat, site.lng, fields.mode, scanRevision]);
+  }, [site.lat, site.lng, fields.mode]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setUtilityMatch(null);
+    const query = new URLSearchParams({ lat: String(site.lat), lng: String(site.lng) });
+    fetch(`/api/gis/detect-utility?${query}`, { signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const { utility } = await response.json() as { utility: UtilityDetection | null };
+        if (!utility || utility.countryCode !== "IN" || signal.aborted || manualUtility.current !== null) return;
+        setUtilityMatch(utility);
+        setSite((previous) => ({ ...previous, discomCode: utility.utilityCode }));
+        setFields((previous) => {
+          const settings = withTariff(previous, utility.utilityCode);
+          return previous.segment === "residential" || previous.segment === "rwa" ? { ...settings, tariff: utility.avgTariffLocal } : settings;
+        });
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [site.lat, site.lng]);
   useEffect(() => {
     const work: Pick<DealerQuery, "point" | "kw" | "segment" | "discomCode" | "central" | "state"> & { label: string } = {
       point: { lat: site.lat, lng: site.lng }, label: site.name, kw: model.kw, segment: input.segment, discomCode: site.discomCode, central: model.central, state: model.state,
@@ -200,16 +227,47 @@ export default function Planner() {
   }, [site, model.kw, model.central, model.state, input.segment]);
 
   function selectPoint(point: Point) {
-    setSuggest(false);
     setSearch({ results: [] });
     if (!isIndiaPoint(point)) { setMeasureError("Choose a location inside India."); return; }
     setMeasureError("");
     if (tool === "boundary" || tool === "obstacle") { setDraft((vertices) => vertices.length < 200 ? [...vertices, point] : vertices); return; }
-    if (tool === "pin") movePin(point);
+    if (tool === "auto") {
+      movePin(point);
+      void findFootprint(point);
+    } else if (tool === "pin") movePin(point);
+  }
+  async function findFootprint(point: Point) {
+    activeFootprint.current?.abort();
+    const controller = new AbortController();
+    activeFootprint.current = controller;
+    const { signal } = controller;
+    setFootprintStatus("Looking up the mapped building footprint…");
+    try {
+      const params = new URLSearchParams({ lat: String(point.lat), lng: String(point.lng) });
+      const response = await fetch(`/api/gis/building-footprint?${params}`, { signal });
+      if (!response.ok) throw new Error();
+      const result = await response.json() as { found: false; reason: string } | { found: true; polygon: { coordinates: number[][][] } };
+      if (signal.aborted) return;
+      if (result.found) {
+        setPolygon(result.polygon.coordinates[0].slice(0, -1).map(([lng, lat]) => ({ lat, lng })));
+        setObstacles([]); setOsmFootprint(true);
+        setFootprintStatus("OpenStreetMap footprint loaded. Use Edit vertices to align it with the roof.");
+      } else {
+        setFootprintStatus(result.reason === "unavailable"
+          ? "Building lookup is temporarily unavailable. You can draw the roof or plot manually."
+          : "No mapped roof footprint here. Click Draw roof / land and trace your roof or plot.");
+      }
+    } catch {
+      if (!signal.aborted) setFootprintStatus("Building lookup is temporarily unavailable. You can draw the roof or plot manually.");
+    }
   }
   function movePin(point: Point) {
     if (!isIndiaPoint(point)) { setMeasureError("Choose a location inside India."); return; }
     activeReverse.current?.abort();
+    activeFootprint.current?.abort();
+    if (tool === "auto") {
+      setOsmFootprint(false); setPolygon([]); setObstacles([]);
+    }
     manualUtility.current = null;
     setGps(null); setLocationError(""); setMeasureError("");
     setSite(pinnedSite(point));
@@ -236,6 +294,7 @@ export default function Planner() {
     try {
       if (assessGeometry(draft, []).areaSqm < .1) { setMeasureError("Add three distinct points enclosing a usable shape."); return; }
       assessGeometry(next, blocked);
+      if (tool === "boundary") setOsmFootprint(false);
       setPolygon(next); setObstacles(blocked); setDraft([]); setTool("pin"); setMeasureError("");
     } catch { setMeasureError("The outline could not be measured. Move or undo a point and try again."); }
   }
@@ -256,13 +315,14 @@ export default function Planner() {
   const snapshot = input.areaSqm;
   const chooseTool = (next: Tool) => {
     if (next !== tool) setDraft([]);
+    if (next !== "auto") activeFootprint.current?.abort();
     setTool(next); setMeasureError(""); setSelectedVertex(next === "edit" ? { ring: 0, index: 0 } : null);
   };
   const editableRings = [polygon, ...obstacles];
   const activeRing = selectedVertex ? editableRings[selectedVertex.ring] : undefined;
   const mapProps = { center, pin: site, polygon, obstacles, draft, gps, labels, editing: tool === "edit", selectedVertex,
-    onSelect: selectPoint, onPinMove: movePin, onVertexMove: moveVertex, onVertexSelect: setSelectedVertex,
-    onTileError: () => setMapError(true), onLabelError: () => setLabelError(true), readyGoogle: Boolean(browserMapsKey && google) };
+    onSelect: selectPoint, onPinMove: (point: Point) => { movePin(point); if (tool === "auto" && isIndiaPoint(point)) void findFootprint(point); }, onVertexMove: moveVertex, onVertexSelect: setSelectedVertex,
+    onTileError: () => setMapError(true), onLabelError: () => setLabelError(true) };
   const kpis = [
     ["Recommended size", `${number(model.kw, 1)} kW`], ["Turnkey estimate", money(model.gross)],
     ["Central subsidy", money(model.central)], ["Est. net outlay", money(model.net)], ["Annual bill savings", money(model.savings)],
@@ -274,16 +334,13 @@ export default function Planner() {
     <div className="planner-grid">
       <section className="map-side" aria-label="Site inspection">
         <div className="panel map-panel">
-          <div className="map-search" onKeyDown={(event) => { if (event.key === "Escape") { setSuggest(false); setSearch({ results: [] }); } }}>
+          <div className="map-search" onKeyDown={(event) => { if (event.key === "Escape") { setSearch({ results: [] }); } }}>
             <form className="search-bar" onSubmit={(event) => { event.preventDefault(); void runSearch(query); }}>
               <Search size={19}/><input ref={searchInput} aria-label="Indian address, city or PIN code" value={query} onChange={(event) => {
                 activeSearch.current?.abort(); setSearching(false); setSearch({ results: [] });
-                setQuery(event.target.value); setSuggest(true);
+                setQuery(event.target.value);
               }} placeholder="Search city, address or PIN code" maxLength={180}/><button className="button button-dark" disabled={searching}>{searching ? "Searching…" : "Search"}</button>
             </form>
-            {browserMapsKey && google && suggest && <GoogleSuggestions query={query} onSelect={chooseSite} onError={() => {
-              setSuggest(false); setSearch({ results: [], message: "Google could not open this result. Submit your address to search again." });
-            }}/>}
             {search.results.length > 0 && <div className="location-results"><ul className="results-list" aria-label="Address matches">{search.results.map((place) => {
               const details = [...new Set([place.locality, place.city, place.district, place.state, place.pin].filter(Boolean))].join(" · ");
               return <li key={`${place.name}-${place.lat}-${place.lng}`}><button type="button" onClick={() => chooseSite(place)}>
@@ -294,8 +351,8 @@ export default function Planner() {
           {search.message && <p className="compact muted" role="status">{search.message}</p>}
           {locationError && <p className="location-alert" role="alert">{locationError}</p>}
           <div className="switch-row">
-            <button aria-pressed={fields.mode === "rooftop" && tool === "pin"} onClick={() => { setField("mode", "rooftop"); chooseTool("pin"); setSolarBusy(true); setScanRevision((value) => value + 1); }}><ScanLine size={16}/> Rooftop scan</button>
-            <button aria-pressed={tool === "boundary"} onClick={() => chooseTool("boundary")}><Shapes size={16}/> Draw area</button>
+            <button aria-pressed={tool === "auto"} onClick={() => { setField("mode", "rooftop"); chooseTool("auto"); void findFootprint(site); }}><ScanLine size={16}/> Click roof (auto-snap)</button>
+            <button aria-pressed={tool === "boundary"} onClick={() => chooseTool("boundary")}><Shapes size={16}/> Draw roof / land</button>
             <button aria-pressed={fields.mode === "open_land"} onClick={() => { setField("mode", "open_land"); chooseTool(polygon.length ? "pin" : "boundary"); }}><Sun size={16}/> Open land</button>
             <button aria-pressed={labels} onClick={() => { setLabelError(false); setLabels((value) => !value); }}>Road labels</button>
             <LocationButton locating={location.locating} locate={() => { setLocationError(""); location.locate(); }}/>
@@ -303,10 +360,9 @@ export default function Planner() {
           <div className="map-action-status">
             <p role="status">{measureError || (tool === "boundary" || tool === "obstacle"
               ? `${tool === "boundary" ? "Trace the site boundary" : "Trace the obstacle"} · ${draft.length} of 3 minimum points. Click the map to add a corner.`
-              : tool === "edit" ? "Drag a vertex to reshape the boundary." : solarBusy ? "Checking sunlight and roof coverage…" : solar.roofStatus)}</p>
+              : tool === "edit" ? "Drag a vertex to reshape the boundary." : footprintStatus)}</p>
             {(tool === "boundary" || tool === "obstacle") ? <button type="button" className="button button-dark" disabled={draft.length < 3} onClick={finishShape}>Finish shape</button>
-              : fields.mode === "rooftop" && !solar.roof && !solarBusy && !polygon.length && tool === "pin"
-                ? <button type="button" className="button button-outline" onClick={() => chooseTool("boundary")}>Draw roof manually</button> : null}
+              : null}
           </div>
           <SiteMap {...mapProps}/>
           <div className="map-tools">
@@ -314,7 +370,7 @@ export default function Planner() {
             <button onClick={() => chooseTool("obstacle")} aria-pressed={tool === "obstacle"} disabled={polygon.length < 3 || obstacles.length >= 30}>Add obstacle</button>
             <button aria-pressed={tool === "edit"} disabled={polygon.length < 3} onClick={() => chooseTool(tool === "edit" ? "pin" : "edit")}>Edit vertices</button>
             {(tool === "boundary" || tool === "obstacle") && <button onClick={() => setDraft(draft.slice(0, -1))} disabled={!draft.length}><Undo2 size={16}/> Undo point</button>}
-            {polygon.length > 0 && <button onClick={() => { setPolygon([]); setObstacles([]); setDraft([]); chooseTool("pin"); }}><Trash2 size={16}/> Clear</button>}
+            {polygon.length > 0 && <button onClick={() => { setPolygon([]); setObstacles([]); setDraft([]); setOsmFootprint(false); chooseTool("pin"); }}><Trash2 size={16}/> Clear</button>}
           </div>
           {tool === "edit" && selectedVertex && activeRing && <div className="vertex-options fields" aria-label="Polygon editor">
             <label>Boundary<select value={selectedVertex.ring} onChange={(event) => setSelectedVertex({ ring: Number(event.target.value), index: 0 })}>
@@ -331,6 +387,8 @@ export default function Planner() {
             </div>
           </div>}
           {tool === "pin" && <p className="compact muted">Drag the pin onto your roof or plot, or click the map to place it.</p>}
+          {tool === "auto" && <p className="compact muted">Click a building on the map to highlight its footprint.</p>}
+          {osmFootprint && <p className="compact muted">Footprint from © OpenStreetMap contributors. Check the outline against the imagery.</p>}
           {gps && <div className="gps-summary" role="status"><strong>GPS accurate to ±{number(Math.ceil(gps.accuracy))} m</strong>
             <span>{gps.accuracy > 100 ? "Desktop or Wi-Fi location may be approximate. Drag the pin onto your exact roof or plot." : "Drag the pin to fine-tune your rooftop location."}</span>
           </div>}
@@ -339,20 +397,20 @@ export default function Planner() {
           {reverseMessage && <p className="compact muted" role="status">{reverseMessage}</p>}
           {mapError && <p className="compact muted">Some satellite tiles are unavailable. Search and site planning still work.</p>}
           {labels && labelError && <p className="compact muted" role="status">Some road labels are unavailable at this zoom. Try zooming out or toggling Road labels to retry.</p>}
-          <p className="compact muted geo-credit">Search data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>
+          <p className="compact muted geo-credit">Search and footprint data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>
         </div>
         <div className="panel resource-panel">
           <h3><Sun size={20}/> Site and sunlight</h3>
           <dl className="site-metrics"><div><dt>Usable area</dt><dd>{snapshot === null ? "Unmeasured" : `${number(snapshot * 10.7639, 1)} sq ft`}</dd></div><div><dt>Square metres</dt><dd>{snapshot === null ? "—" : number(snapshot, 1)}</dd></div><div><dt>Acres</dt><dd>{snapshot === null ? "—" : number(snapshot / 4046.86, 5)}</dd></div></dl>
-          <p className="compact muted" role="status">{solarBusy ? "Looking up local sunlight…" : solar.roofStatus}</p>
-          {solar.roof && <><p className="compact">Imagery {solar.roof.quality} · {solar.roof.date ?? "Capture date unavailable"} · Up to {solar.roof.maxPanels} panels</p><p className="compact muted">Source: Includes solar data from Google</p><details><summary>Roof segments</summary><ul>{solar.roof.segments.map((segment, index) => <li key={index}>{number(segment.areaSqm, 1)} m² · {number(segment.tilt)}° tilt · {number(segment.azimuth)}° azimuth{segment.sunshineHours === null ? "" : ` · ~${number(segment.sunshineHours)} annual sunshine h`}</li>)}</ul></details></>}
-          <p className="source-chip">{solar.source === "PVGIS" ? "PVGIS · EU Joint Research Centre" : "Illustrative sunlight assumption"}</p>
-          {solar.source === "PVGIS" && <details><summary>Monthly plane-of-array irradiation (kWh/m²)</summary><dl className="irradiance">{solar.monthly.map(({ month, irradiation }) => <div key={month}><dt>{month}</dt><dd>{irradiation === null ? "—" : number(irradiation, 1)}</dd></div>)}</dl></details>}
+          <p className="compact muted" role="status">{solarBusy ? "Looking up local sunlight…" : solar.source === "PVGIS" ? "Monthly sunlight and output from PVGIS." : "PVGIS unavailable. Showing an illustrative regional profile."}</p>
+          <p className="source-chip">{solar.source === "PVGIS" ? "PVGIS · EU Joint Research Centre" : "Illustrative regional sunlight"}</p>
+          <details><summary>{solar.source === "PVGIS" ? "Monthly plane-of-array irradiation (kWh/m²)" : "Illustrative monthly horizontal irradiation (kWh/m²)"}</summary><dl className="irradiance">{solar.monthly.map(({ month, irradiation }) => <div key={month}><dt>{month}</dt><dd>{irradiation === null ? "—" : number(irradiation, 1)}</dd></div>)}</dl></details>
         </div>
       </section>
       <section className="estimate-side" aria-label="Sizing and budget">
         <div className="panel settings">
           <h3>System inputs</h3>
+          {utilityMatch?.source === "planning" && <p className="compact muted">DISCOM suggested from a planning boundary. Confirm it from your electricity bill.</p>}
           <div className="fields">
             <label>Customer type<select value={fields.segment} onChange={(e) => { applyTariff(site.discomCode, e.target.value as EstimateInput["segment"]); setField("requestedKw", null); }}>{installationSegments.map((item) => <option key={item} value={item}>{segments[item]}</option>)}</select></label>
             <label>DISCOM <span>(confirm from bill)</span><select value={site.discomCode} onChange={(e) => { manualUtility.current = e.target.value; setSite({ ...site, discomCode: e.target.value }); applyTariff(e.target.value); }}><option value="">Choose utility</option>{discoms.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.state}</option>)}</select></label>
@@ -373,10 +431,29 @@ export default function Planner() {
             </div>
             {(fields.segment === "residential" || fields.segment === "rwa") && <label className="check"><input type="checkbox" checked={fields.dcr} onChange={(e) => setField("dcr", e.target.checked)}/> Assume scheme-compliant ALMM/DCR modules</label>}
             {utility && <p className="compact muted">Replace the reference tariff with your bill’s effective energy rate. <a href={utility.source} target="_blank" rel="noreferrer">Check the regulator</a>.</p>}
+            {input.delhi && (fields.segment === "residential" || fields.segment === "rwa") && <><label className="check"><input type="checkbox" checked={fields.confirmStateTopUp} onChange={(e) => setField("confirmStateTopUp", e.target.checked)}/> Include eligible Delhi capital subsidy</label>
+              {fields.segment === "residential" && <label className="check"><input type="checkbox" checked={Boolean(fields.legacyGbi)} onChange={(e) => setField("legacyGbi", e.target.checked)}/> Model legacy GBI for an existing eligible installation</label>}
+              <p className="compact muted"><a href={delhiPolicy} target="_blank" rel="noreferrer">Confirm Delhi policy eligibility</a>. Legacy GBI is separate from the new domestic capital subsidy.</p></>}
             {utility?.stateCap && fields.segment === "residential" ? <><label className="check"><input type="checkbox" checked={fields.confirmStateTopUp} onChange={(e) => setField("confirmStateTopUp", e.target.checked)}/> Include confirmed UP top-up eligibility</label><p className="compact muted">{utility.stateNote} <a href={upPolicy} target="_blank" rel="noreferrer">Read the UP policy</a>.</p></> : null}
           </details>
         </div>
         <div className="kpi-grid">{kpis.map(([label, value]) => <div className="panel kpi" key={label}><small>{label}</small><AnimatePresence initial={false} mode="popLayout"><motion.strong key={value} initial={reduce ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}>{value}</motion.strong></AnimatePresence></div>)}</div>
+        <section className="panel bom">
+          <h3>Financing and impact</h3>
+          <div className="fields">
+            <label>Loan years<input type="number" min={1} max={30} value={loanYears} onChange={(event) => setLoanYears(Math.max(1, Math.min(30, Number(event.target.value))))}/></label>
+            <label>Annual interest (%)<input type="number" min={0} max={50} value={interest} onChange={(event) => setInterest(Math.max(0, Math.min(50, Number(event.target.value))))}/></label>
+          </div>
+          <dl>
+            <div><dt>Monthly loan payment / current bill</dt><dd>{money(emi)} / {money(fields.bill)}</dd></div>
+            <div><dt>Loan payment plus estimated remaining bill</dt><dd>{money(emi + fields.bill - model.savings / 12)}</dd></div>
+            {model.firstYearGbi > 0 && <div><dt>Estimated first-year legacy GBI</dt><dd>{money(model.firstYearGbi)}</dd></div>}
+            <div><dt>Estimated CO₂ avoided per year</dt><dd>{number(annualCo2, 1)} kg</dd></div>
+            <div><dt>Illustrative tree-year equivalent</dt><dd>{number(annualCo2 / 22)}</dd></div>
+          </dl>
+          <p className="compact muted">Planning assumptions: 0.7 kg CO₂ per kWh displaced and 22 kg absorbed per tree per year. Loan fees are excluded.</p>
+          <a className="button button-outline" href={share.toString()} target="_blank" rel="noreferrer">Share estimate on WhatsApp</a>
+        </section>
         <section className="panel bom">
           <h3>What’s in the installation</h3>
           <dl>{model.bom.map(({ name, amount }) => <div key={name}><dt>{name}</dt><dd>{money(amount)}</dd></div>)}{model.state > 0 && <div><dt>State top-up</dt><dd>{money(model.state)}</dd></div>}
@@ -389,5 +466,5 @@ export default function Planner() {
       </section>
     </div>
   </main>;
-  return browserMapsKey ? <APIProvider apiKey={browserMapsKey} onError={() => setGoogle(false)}>{content}</APIProvider> : content;
+  return content;
 }

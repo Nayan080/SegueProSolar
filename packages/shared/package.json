@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@turf/boolean-point-in-polygon": "^7.5.1",
+    "@turf/helpers": "^7.5.1",
     "geographiclib-geodesic": "^2.2.0",
     "polygon-clipping": "^0.15.7"
   },
