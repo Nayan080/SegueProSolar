@@ -60,8 +60,10 @@ export default function Planner() {
   const [labels, setLabels] = useState(true);
   const [google, setGoogle] = useState(true);
   const [mapError, setMapError] = useState(false);
+  const [labelError, setLabelError] = useState(false);
   const [solar, setSolar] = useState<SolarResource>(fallbackSolar);
   const [solarBusy, setSolarBusy] = useState(true);
+  const [scanRevision, setScanRevision] = useState(0);
   const [measureError, setMeasureError] = useState("");
   const [locationError, setLocationError] = useState("");
   const [gps, setGps] = useState<GPSFix | null>(initialGps?.accuracy != null ? { point: initialGps.point, accuracy: initialGps.accuracy } : null);
@@ -119,15 +121,19 @@ export default function Planner() {
       const response = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`, { signal });
       if (!response.ok) throw new Error();
       const results: Site[] = await response.json();
-      if (!signal.aborted) setSearch({ results: results.slice(0, 5), message: results.length ? undefined : "No Indian locations found. Try a nearby city or PIN." });
+      if (!signal.aborted) {
+        if (results.length === 1) chooseSite(results[0]);
+        else setSearch({ results: results.slice(0, 5), message: results.length ? "Choose a search result to move the map." : "No Indian locations found. Try a nearby city or PIN." });
+      }
     } catch {
       if (!signal.aborted) {
         const known = knownPlace(trimmed);
-        setSearch(known ? { results: [known] } : { results: [], message: "Address search is unavailable. Search a major city or use the site pin." });
+        if (known) chooseSite(known);
+        setSearch(known ? { results: [], message: "Showing the approximate city or PIN centre. Drag the pin to your site." } : { results: [], message: "Address search is unavailable. Search a major city or use the site pin." });
       }
     }
     finally { if (!signal.aborted) setSearching(false); }
-  }, []);
+  }, [chooseSite]);
   useEffect(() => {
     if (initialQuery) void runSearch(initialQuery);
     return () => activeSearch.current?.abort();
@@ -185,7 +191,7 @@ export default function Planner() {
       finally { if (!controller.signal.aborted) setSolarBusy(false); }
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [site.lat, site.lng, fields.mode]);
+  }, [site.lat, site.lng, fields.mode, scanRevision]);
   useEffect(() => {
     const work: Pick<DealerQuery, "point" | "kw" | "segment" | "discomCode" | "central" | "state"> & { label: string } = {
       point: { lat: site.lat, lng: site.lng }, label: site.name, kw: model.kw, segment: input.segment, discomCode: site.discomCode, central: model.central, state: model.state,
@@ -194,6 +200,8 @@ export default function Planner() {
   }, [site, model.kw, model.central, model.state, input.segment]);
 
   function selectPoint(point: Point) {
+    setSuggest(false);
+    setSearch({ results: [] });
     if (!isIndiaPoint(point)) { setMeasureError("Choose a location inside India."); return; }
     setMeasureError("");
     if (tool === "boundary" || tool === "obstacle") { setDraft((vertices) => vertices.length < 200 ? [...vertices, point] : vertices); return; }
@@ -246,12 +254,15 @@ export default function Planner() {
     } catch { setPdf({ busy: false, error: "Could not download the proposal. Try again in a moment." }); }
   }
   const snapshot = input.areaSqm;
-  const chooseTool = (next: Tool) => { setTool(next); setDraft([]); setMeasureError(""); setSelectedVertex(next === "edit" ? { ring: 0, index: 0 } : null); };
+  const chooseTool = (next: Tool) => {
+    if (next !== tool) setDraft([]);
+    setTool(next); setMeasureError(""); setSelectedVertex(next === "edit" ? { ring: 0, index: 0 } : null);
+  };
   const editableRings = [polygon, ...obstacles];
   const activeRing = selectedVertex ? editableRings[selectedVertex.ring] : undefined;
   const mapProps = { center, pin: site, polygon, obstacles, draft, gps, labels, editing: tool === "edit", selectedVertex,
     onSelect: selectPoint, onPinMove: movePin, onVertexMove: moveVertex, onVertexSelect: setSelectedVertex,
-    onTileError: () => setMapError(true), readyGoogle: Boolean(browserMapsKey && google) };
+    onTileError: () => setMapError(true), onLabelError: () => setLabelError(true), readyGoogle: Boolean(browserMapsKey && google) };
   const kpis = [
     ["Recommended size", `${number(model.kw, 1)} kW`], ["Turnkey estimate", money(model.gross)],
     ["Central subsidy", money(model.central)], ["Est. net outlay", money(model.net)], ["Annual bill savings", money(model.savings)],
@@ -283,18 +294,26 @@ export default function Planner() {
           {search.message && <p className="compact muted" role="status">{search.message}</p>}
           {locationError && <p className="location-alert" role="alert">{locationError}</p>}
           <div className="switch-row">
-            <button aria-pressed={fields.mode === "rooftop"} onClick={() => { setField("mode", "rooftop"); chooseTool("pin"); }}><ScanLine size={16}/> Rooftop scan</button>
+            <button aria-pressed={fields.mode === "rooftop" && tool === "pin"} onClick={() => { setField("mode", "rooftop"); chooseTool("pin"); setSolarBusy(true); setScanRevision((value) => value + 1); }}><ScanLine size={16}/> Rooftop scan</button>
             <button aria-pressed={tool === "boundary"} onClick={() => chooseTool("boundary")}><Shapes size={16}/> Draw area</button>
             <button aria-pressed={fields.mode === "open_land"} onClick={() => { setField("mode", "open_land"); chooseTool(polygon.length ? "pin" : "boundary"); }}><Sun size={16}/> Open land</button>
-            <button aria-pressed={labels} onClick={() => setLabels((value) => !value)}>Road labels</button>
+            <button aria-pressed={labels} onClick={() => { setLabelError(false); setLabels((value) => !value); }}>Road labels</button>
             <LocationButton locating={location.locating} locate={() => { setLocationError(""); location.locate(); }}/>
+          </div>
+          <div className="map-action-status">
+            <p role="status">{measureError || (tool === "boundary" || tool === "obstacle"
+              ? `${tool === "boundary" ? "Trace the site boundary" : "Trace the obstacle"} · ${draft.length} of 3 minimum points. Click the map to add a corner.`
+              : tool === "edit" ? "Drag a vertex to reshape the boundary." : solarBusy ? "Checking sunlight and roof coverage…" : solar.roofStatus)}</p>
+            {(tool === "boundary" || tool === "obstacle") ? <button type="button" className="button button-dark" disabled={draft.length < 3} onClick={finishShape}>Finish shape</button>
+              : fields.mode === "rooftop" && !solar.roof && !solarBusy && !polygon.length && tool === "pin"
+                ? <button type="button" className="button button-outline" onClick={() => chooseTool("boundary")}>Draw roof manually</button> : null}
           </div>
           <SiteMap {...mapProps}/>
           <div className="map-tools">
             <button onClick={() => chooseTool("pin")} aria-pressed={tool === "pin"}><MapPin size={16}/> Place pin</button>
             <button onClick={() => chooseTool("obstacle")} aria-pressed={tool === "obstacle"} disabled={polygon.length < 3 || obstacles.length >= 30}>Add obstacle</button>
             <button aria-pressed={tool === "edit"} disabled={polygon.length < 3} onClick={() => chooseTool(tool === "edit" ? "pin" : "edit")}>Edit vertices</button>
-            {(tool === "boundary" || tool === "obstacle") && <><button onClick={() => setDraft(draft.slice(0, -1))} disabled={!draft.length}><Undo2 size={16}/> Undo point</button><button onClick={finishShape} disabled={draft.length < 3}>Finish shape</button></>}
+            {(tool === "boundary" || tool === "obstacle") && <button onClick={() => setDraft(draft.slice(0, -1))} disabled={!draft.length}><Undo2 size={16}/> Undo point</button>}
             {polygon.length > 0 && <button onClick={() => { setPolygon([]); setObstacles([]); setDraft([]); chooseTool("pin"); }}><Trash2 size={16}/> Clear</button>}
           </div>
           {tool === "edit" && selectedVertex && activeRing && <div className="vertex-options fields" aria-label="Polygon editor">
@@ -311,15 +330,15 @@ export default function Planner() {
               }}>Delete obstacle</button>}
             </div>
           </div>}
-          <p className="compact muted" role="status">{measureError || (tool === "pin" ? "Drag pin onto your exact roof or plot, or click the map to place it."
-            : tool === "edit" ? "Drag a vertex to reshape the boundary or an obstacle." : "Click each corner, then choose Finish shape. Add at least three points.")}</p>
+          {tool === "pin" && <p className="compact muted">Drag the pin onto your roof or plot, or click the map to place it.</p>}
           {gps && <div className="gps-summary" role="status"><strong>GPS accurate to ±{number(Math.ceil(gps.accuracy))} m</strong>
             <span>{gps.accuracy > 100 ? "Desktop or Wi-Fi location may be approximate. Drag the pin onto your exact roof or plot." : "Drag the pin to fine-tune your rooftop location."}</span>
           </div>}
-          <p className="compact"><b>{site.name}</b></p>
+          <p className="compact"><b>{site.name}</b>{site.approximate ? " · Approximate centre" : ""}</p>
           {(site.state || site.pin) && <p className="compact muted">{[site.state, site.pin && `PIN ${site.pin}`].filter(Boolean).join(" · ")}</p>}
           {reverseMessage && <p className="compact muted" role="status">{reverseMessage}</p>}
           {mapError && <p className="compact muted">Some satellite tiles are unavailable. Search and site planning still work.</p>}
+          {labels && labelError && <p className="compact muted" role="status">Some road labels are unavailable at this zoom. Try zooming out or toggling Road labels to retry.</p>}
           <p className="compact muted geo-credit">Search data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>
         </div>
         <div className="panel resource-panel">

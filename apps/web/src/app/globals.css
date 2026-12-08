@@ -137,6 +137,9 @@ dd { margin: 0; font-weight: 720; }
 .panel { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: 0 2px 7px #24433706; }
 .panel h3 { color: var(--teal); font-size: 19px; font-weight: 750; letter-spacing: -.025em; margin-bottom: 10px; }
 .map-panel .search-bar { max-width: none; }
+.map-action-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--wash); color: var(--teal); font-size: 13px; }
+.map-action-status p { flex: 1 1 180px; }
+.map-action-status .button { min-height: 34px; padding: 4px 10px; font-size: 12px; }
 .map-canvas { position: relative; isolation: isolate; z-index: 0; width: 100%; height: 470px; border-radius: 9px; overflow: hidden; background: #dbe7dc; }
 .map-loading { display: grid; place-items: center; color: var(--teal); }
 .site-pin, .vertex-pin { border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #0f172a, 0 1px 4px #0f172a88; }

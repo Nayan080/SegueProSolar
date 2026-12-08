@@ -157,7 +157,7 @@ async function googleRoof(point: Point, key: string): Promise<Roof | null> {
 export async function getSolar(point: Point, mode: string): Promise<SolarResource> {
   const key = process.env.GOOGLE_SOLAR_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
   let roof: Roof | null = null;
-  let roofStatus = mode === "open_land" ? "Use the drawn site to set the land area." : "Roof scan needs a server key. Draw the roof to measure it.";
+  let roofStatus = mode === "open_land" ? "Draw the boundary of the usable land." : "Automatic roof scans are unavailable. Draw your roof to estimate usable area and solar generation.";
   if (process.env.SOLAR_PROVIDER_MODE === "mock") return fallbackSolar();
   if (mode === "rooftop" && key) {
     roof = await googleRoof(point, key).catch(() => null);

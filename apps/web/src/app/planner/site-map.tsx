@@ -10,7 +10,7 @@ export type GPSFix = { point: Point; accuracy: number };
 export type MapProps = {
   center: Point; pin: Point; polygon: Point[]; obstacles: Point[][]; draft: Point[];
   gps: GPSFix | null; labels: boolean; editing: boolean; selectedVertex: Vertex | null; readyGoogle: boolean;
-  onSelect: (point: Point) => void; onPinMove: (point: Point) => void; onTileError: () => void;
+  onSelect: (point: Point) => void; onPinMove: (point: Point) => void; onTileError: () => void; onLabelError: () => void;
   onVertexSelect: (vertex: Vertex) => void; onVertexMove: (vertex: Vertex, point: Point) => void;
 };
 const imageryUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
@@ -56,6 +56,7 @@ function LeafletSatellite(props: MapProps) {
     labelsPane.style.zIndex = "450";
     labelsPane.style.pointerEvents = "none";
     labelLayer.current = L.tileLayer(labelUrl, { pane: "reference-labels", maxNativeZoom: 20, maxZoom: 21, attribution: "Labels &copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> &copy; <a href='https://carto.com/attributions'>CARTO</a>" });
+    labelLayer.current.on("tileerror", () => live.current.onLabelError());
     L.control.zoom({ position: "bottomright" }).addTo(instance);
     paths.current = L.layerGroup().addTo(instance);
     const marker = L.marker(point(live.current.pin), {
