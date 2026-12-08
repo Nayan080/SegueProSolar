@@ -1,0 +1,10 @@
+{
+  "name": "@segueprosolar/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "build": "tsc --noEmit", "typecheck": "tsc --noEmit" },
+  "dependencies": { "polygon-clipping": "^0.15.7" },
+  "devDependencies": { "typescript": "^5.9.3" }
+}
