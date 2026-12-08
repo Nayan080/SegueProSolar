@@ -1,0 +1,916 @@
+[
+  {
+    "id": "waaree-3kw-dcr",
+    "brand": "Waaree",
+    "name": "3 kW On-Grid Kit",
+    "specGroupId": "kit-3kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 135999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "waaree-5kw-dcr",
+    "brand": "Waaree",
+    "name": "5 kW On-Grid Kit",
+    "specGroupId": "kit-5kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 204999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "tata-3kw-dcr",
+    "brand": "Tata Power Solar",
+    "name": "3 kW On-Grid Kit",
+    "specGroupId": "kit-3kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 139499,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "tata-5kw-dcr",
+    "brand": "Tata Power Solar",
+    "name": "5 kW On-Grid Kit",
+    "specGroupId": "kit-5kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 208499,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "adani-3kw-dcr",
+    "brand": "Adani Solar",
+    "name": "3 kW On-Grid Kit",
+    "specGroupId": "kit-3kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 142999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "adani-5kw-dcr",
+    "brand": "Adani Solar",
+    "name": "5 kW On-Grid Kit",
+    "specGroupId": "kit-5kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 211999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "vikram-3kw-dcr",
+    "brand": "Vikram Solar",
+    "name": "3 kW On-Grid Kit",
+    "specGroupId": "kit-3kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 146499,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "vikram-5kw-dcr",
+    "brand": "Vikram Solar",
+    "name": "5 kW On-Grid Kit",
+    "specGroupId": "kit-5kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 215499,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "loom-3kw-dcr",
+    "brand": "Loom Solar",
+    "name": "3 kW On-Grid Kit",
+    "specGroupId": "kit-3kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 149999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "loom-5kw-dcr",
+    "brand": "Loom Solar",
+    "name": "5 kW On-Grid Kit",
+    "specGroupId": "kit-5kw-ongrid-1ph-dcr",
+    "category": "solar_kit",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": true,
+    "price": 218999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "Isolation switch"
+    ]
+  },
+  {
+    "id": "waaree-3kw-hybrid",
+    "brand": "Waaree",
+    "name": "3 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-3kw-hybrid-1ph-lfp-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 249999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "waaree-5kw-hybrid",
+    "brand": "Waaree",
+    "name": "5 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-5kw-hybrid-1ph-lfp5kwh-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 343998,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "luminous-3kw-hybrid",
+    "brand": "Luminous",
+    "name": "3 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-3kw-hybrid-1ph-lfp-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 253999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "luminous-5kw-hybrid",
+    "brand": "Luminous",
+    "name": "5 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-5kw-hybrid-1ph-lfp5kwh-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 347998,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "microtek-3kw-hybrid",
+    "brand": "Microtek",
+    "name": "3 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-3kw-hybrid-1ph-lfp-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 257999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "microtek-5kw-hybrid",
+    "brand": "Microtek",
+    "name": "5 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-5kw-hybrid-1ph-lfp5kwh-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 351998,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "sungrow-3kw-hybrid",
+    "brand": "Sungrow",
+    "name": "3 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-3kw-hybrid-1ph-lfp-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 3,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 261999,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "6 × 550 W modules",
+      "3 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "sungrow-5kw-hybrid",
+    "brand": "Sungrow",
+    "name": "5 kW Hybrid + LFP Kit",
+    "specGroupId": "kit-5kw-hybrid-1ph-lfp5kwh-dcr",
+    "category": "hybrid_battery",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "hybrid",
+    "isDcr": true,
+    "price": 355998,
+    "install": 14000,
+    "warranty": 10,
+    "battery": 51.2,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "9 × 550 W modules",
+      "5 kW inverter",
+      "ACDB",
+      "DCDB",
+      "DC cable",
+      "AC cable",
+      "Mounting rails",
+      "Earthing kit",
+      "Lightning arrestor",
+      "Connectors",
+      "51.2 V LFP battery"
+    ]
+  },
+  {
+    "id": "module-550-0",
+    "brand": "Waaree",
+    "name": "550 W TOPCon module",
+    "specGroupId": "module-550",
+    "category": "module",
+    "capacityKw": 0.55,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 9200,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "550 W TOPCon module"
+    ]
+  },
+  {
+    "id": "module-550-1",
+    "brand": "Adani Solar",
+    "name": "550 W TOPCon module",
+    "specGroupId": "module-550",
+    "category": "module",
+    "capacityKw": 0.55,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 9900,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "550 W TOPCon module"
+    ]
+  },
+  {
+    "id": "module-550-2",
+    "brand": "Vikram Solar",
+    "name": "550 W TOPCon module",
+    "specGroupId": "module-550",
+    "category": "module",
+    "capacityKw": 0.55,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 10600,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "550 W TOPCon module"
+    ]
+  },
+  {
+    "id": "module-550-3",
+    "brand": "Goldi",
+    "name": "550 W TOPCon module",
+    "specGroupId": "module-550",
+    "category": "module",
+    "capacityKw": 0.55,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 11300,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "550 W TOPCon module"
+    ]
+  },
+  {
+    "id": "module-550-4",
+    "brand": "Rayzon",
+    "name": "550 W TOPCon module",
+    "specGroupId": "module-550",
+    "category": "module",
+    "capacityKw": 0.55,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 12000,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "550 W TOPCon module"
+    ]
+  },
+  {
+    "id": "inverter-5-0",
+    "brand": "Waaree",
+    "name": "5 kW single-phase inverter",
+    "specGroupId": "inverter-5",
+    "category": "inverter",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 56000,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "5 kW single-phase inverter"
+    ]
+  },
+  {
+    "id": "inverter-5-1",
+    "brand": "Sungrow",
+    "name": "5 kW single-phase inverter",
+    "specGroupId": "inverter-5",
+    "category": "inverter",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 56700,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "5 kW single-phase inverter"
+    ]
+  },
+  {
+    "id": "inverter-5-2",
+    "brand": "Growatt",
+    "name": "5 kW single-phase inverter",
+    "specGroupId": "inverter-5",
+    "category": "inverter",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 57400,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "5 kW single-phase inverter"
+    ]
+  },
+  {
+    "id": "inverter-5-3",
+    "brand": "Havells",
+    "name": "5 kW single-phase inverter",
+    "specGroupId": "inverter-5",
+    "category": "inverter",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 58100,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "5 kW single-phase inverter"
+    ]
+  },
+  {
+    "id": "inverter-5-4",
+    "brand": "Luminous",
+    "name": "5 kW single-phase inverter",
+    "specGroupId": "inverter-5",
+    "category": "inverter",
+    "capacityKw": 5,
+    "phase": "1ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 58800,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": [
+      90,
+      450
+    ],
+    "bom": [
+      "5 kW single-phase inverter"
+    ]
+  },
+  {
+    "id": "light-100-0",
+    "brand": "Waaree",
+    "name": "100 W solar street light",
+    "specGroupId": "light-100",
+    "category": "accessory",
+    "capacityKw": 0,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 4999,
+    "install": 0,
+    "warranty": 2,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "100 W solar street light"
+    ]
+  },
+  {
+    "id": "light-100-1",
+    "brand": "Polycab",
+    "name": "100 W solar street light",
+    "specGroupId": "light-100",
+    "category": "accessory",
+    "capacityKw": 0,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 5699,
+    "install": 0,
+    "warranty": 2,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "100 W solar street light"
+    ]
+  },
+  {
+    "id": "light-100-2",
+    "brand": "Havells",
+    "name": "100 W solar street light",
+    "specGroupId": "light-100",
+    "category": "accessory",
+    "capacityKw": 0,
+    "phase": "na",
+    "systemType": "na",
+    "isDcr": false,
+    "price": 6399,
+    "install": 0,
+    "warranty": 2,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "100 W solar street light"
+    ]
+  },
+  {
+    "id": "bulk-25-0",
+    "brand": "Waaree",
+    "name": "25 kW commercial bundle",
+    "specGroupId": "bulk-25",
+    "category": "bulk",
+    "capacityKw": 25,
+    "phase": "3ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 920000,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "25 kW commercial bundle"
+    ]
+  },
+  {
+    "id": "bulk-25-1",
+    "brand": "Adani Solar",
+    "name": "25 kW commercial bundle",
+    "specGroupId": "bulk-25",
+    "category": "bulk",
+    "capacityKw": 25,
+    "phase": "3ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 920700,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "25 kW commercial bundle"
+    ]
+  },
+  {
+    "id": "bulk-50-0",
+    "brand": "Waaree",
+    "name": "50 kW commercial bundle",
+    "specGroupId": "bulk-50",
+    "category": "bulk",
+    "capacityKw": 50,
+    "phase": "3ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 1790000,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "50 kW commercial bundle"
+    ]
+  },
+  {
+    "id": "bulk-50-1",
+    "brand": "Vikram Solar",
+    "name": "50 kW commercial bundle",
+    "specGroupId": "bulk-50",
+    "category": "bulk",
+    "capacityKw": 50,
+    "phase": "3ph",
+    "systemType": "on_grid",
+    "isDcr": false,
+    "price": 1790700,
+    "install": 0,
+    "warranty": 10,
+    "battery": null,
+    "mppt": null,
+    "bom": [
+      "50 kW commercial bundle"
+    ]
+  }
+]

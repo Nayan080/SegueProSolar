@@ -143,3 +143,9 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+### Solar store
+
+Open the store directly or use the planner cart button to carry the site details into a proposed cart. Run `pnpm db:setup` to apply the store migration and load sample catalog offers. Without a database, the catalog and checkout preview work from the bundled data.
+
+Seed offers are illustrative. Production offers need actual stock, verified seller records, and model-level ALMM evidence. Checkout saves an order request and a locked milestone schedule. Payment collection, escrow releases, and supplier dispatch require external integrations.

@@ -102,3 +102,82 @@ export const quoteComparisons = pgTable("quote_comparisons", {
   paybackYears: numeric("payback_years", { precision: 6, scale: 2 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("quote_comparisons_assessment_idx").on(t.assessmentId)]);
+
+export const specGroups = pgTable("spec_groups", {
+  id: text("id").primaryKey(),
+  category: text("category").notNull(),
+  title: text("title").notNull(),
+  capacityKw: numeric("capacity_kw", { precision: 8, scale: 2 }),
+  phase: text("phase"),
+  systemType: text("system_type"),
+  requiresDcr: boolean("requires_dcr").default(false),
+  specsSchema: jsonb("specs_schema_json").notNull().default({}),
+});
+
+export const storeProducts = pgTable("store_products", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  specGroupId: text("spec_group_id").notNull().references(() => specGroups.id),
+  brand: text("brand").notNull(),
+  skuCode: text("sku_code").notNull().unique(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  isWaareeBenchmark: boolean("is_waaree_benchmark").default(false),
+  capacityKw: numeric("capacity_kw", { precision: 8, scale: 2 }),
+  wattageWp: integer("wattage_wp"),
+  phase: text("phase").default("na"),
+  systemType: text("system_type").default("na"),
+  isDcr: boolean("is_dcr").default(false),
+  isAlmmListed: boolean("is_almm_listed").default(false),
+  mpptMinV: integer("mppt_min_v"),
+  mpptMaxV: integer("mppt_max_v"),
+  batteryVoltageV: numeric("battery_voltage_v", { precision: 5, scale: 1 }),
+  warrantyProductYrs: integer("warranty_product_yrs"),
+  warrantyPerformanceYrs: integer("warranty_performance_yrs"),
+  mrpInr: integer("mrp_inr").notNull(),
+  bomItems: jsonb("bom_items_json").default([]),
+  imageUrl: text("image_url"),
+  isActive: boolean("is_active").default(true),
+});
+
+export const sellerOffers = pgTable("seller_offers", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  productId: uuid("product_id").notNull().references(() => storeProducts.id),
+  dealerId: uuid("dealer_id").notNull().references(() => dealers.id),
+  offerPriceInr: integer("offer_price_inr").notNull(),
+  installationFeePerKwInr: integer("installation_fee_per_kw_inr").default(0),
+  platformCommissionPct: numeric("platform_commission_pct", { precision: 4, scale: 2 }).notNull().default("5"),
+  fulfillmentMode: text("fulfillment_mode").notNull(),
+  stockStatus: text("stock_status").notNull().default("in_stock"),
+  deliveryDays: integer("delivery_days").notNull().default(5),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+}, (t) => [uniqueIndex("seller_offers_product_dealer_uq").on(t.productId, t.dealerId)]);
+
+export const storeOrders = pgTable("store_orders", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  siteAssessmentId: uuid("site_assessment_id").references(() => siteAssessments.id),
+  checkoutMode: text("checkout_mode").notNull(),
+  assignedDealerId: uuid("assigned_dealer_id").references(() => dealers.id),
+  customerName: text("customer_name").notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  siteLocation: geographyPoint("site_location"),
+  discomCode: text("discom_code"),
+  grossTotalInr: integer("gross_total_inr").notNull(),
+  estimatedSubsidyInr: integer("estimated_subsidy_inr").default(0),
+  netPayableInr: integer("net_payable_inr").notNull(),
+  platformCommissionInr: integer("platform_commission_inr").notNull(),
+  emiMonthlyInr: integer("emi_monthly_inr"),
+  escrowStatus: text("escrow_status").default("pending_confirmation"),
+  itemsSnapshot: jsonb("items_snapshot_json").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const orderMilestones = pgTable("order_milestones", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id").notNull().references(() => storeOrders.id, { onDelete: "cascade" }),
+  stepNumber: integer("step_number").notNull(),
+  label: text("label").notNull(),
+  percentage: integer("percentage").notNull(),
+  amountInr: integer("amount_inr").notNull(),
+  status: text("status").notNull().default("locked"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+}, (t) => [uniqueIndex("order_milestones_step_uq").on(t.orderId, t.stepNumber)]);

@@ -5,8 +5,10 @@ import { geocode, getSolar, reverseGeocode } from "./providers.js";
 import { findDealers } from "./db/directory.js";
 import { createProposal } from "./proposal.js";
 import { buildingFootprint, detectUtility } from "./gis.js";
+import store from "./store.js";
 
 const app = new Hono();
+app.route("/api/store", store);
 app.get("/health", (c) => c.json({ status: "ok", service: "segueprosolar-api" }));
 app.get("/api", (c) => c.json({ status: "ok", service: "segueprosolar-api" }));
 app.get("/api/health", (c) => c.json({ status: "ok" }));

@@ -92,6 +92,27 @@ export default function Planner() {
     stateCap: rules?.residentialCap ?? utility?.stateCap ?? 0, localRwaRate: rules?.rwaRate,
   }), [fields, utility, rules, area, polygon.length]);
   const model = useMemo(() => estimate(input, solar), [input, solar]);
+  const [storeStatus, setStoreStatus] = useState("");
+  const [openingStore, setOpeningStore] = useState(false);
+  async function openStore() {
+    setStoreStatus("");
+    setOpeningStore(true);
+    try {
+      const response = await fetch("/api/store/gis-to-cart", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recommendedKw: model.kw, segment: input.segment, systemType: input.system.replace("-", "_"),
+          discomCode: site.discomCode, lat: site.lat, lng: site.lng, sanctionedLoadKw: input.sanctionedKw, bill: input.bill,
+        }),
+      });
+      if (!response.ok) throw new Error("Could not match a cart for this site. Try again or browse the store.");
+      sessionStorage.setItem("solar-store-cart", JSON.stringify(await response.json()));
+      window.location.assign("/store");
+    } catch (error) {
+      setStoreStatus(error instanceof Error ? error.message : "Could not open the store.");
+      setOpeningStore(false);
+    }
+  }
   const emi = monthlyEmi(model.net, interest / 100, loanYears);
   const annualCo2 = model.annualKwh * .7;
   const share = new URL("https://wa.me/");
@@ -459,7 +480,9 @@ export default function Planner() {
           <dl>{model.bom.map(({ name, amount }) => <div key={name}><dt>{name}</dt><dd>{money(amount)}</dd></div>)}{model.state > 0 && <div><dt>State top-up</dt><dd>{money(model.state)}</dd></div>}
             {(input.segment === "commercial" || input.segment === "industrial") && <><div><dt>Potential first-year tax shield</dt><dd>{money(model.firstYearTaxShield)}</dd></div><div><dt>Potential input tax credit</dt><dd>{money(model.gstCredit)}</dd></div></>}
             <div><dt>Annual generation</dt><dd>{number(model.annualKwh)} kWh</dd></div><div><dt>Average monthly bill savings</dt><dd>{money(model.savings / 12)}</dd></div></dl>
-          <button className="button button-dark proposal-button" onClick={download} disabled={pdf.busy || model.kw <= 0}><Download size={18}/>{pdf.busy ? "Preparing proposal…" : "Download solar proposal PDF"}</button>
+          <button className="button button-dark proposal-button" onClick={openStore} disabled={openingStore || model.kw <= 0}>{openingStore ? "Matching solar cart…" : "Build My Auto-Matched Solar Cart (GIS → Store)"}</button>
+          {storeStatus && <p role="alert">{storeStatus} <Link href="/store">Browse store</Link></p>}
+          <button className="button button-outline proposal-button" onClick={download} disabled={pdf.busy || model.kw <= 0}><Download size={18}/>{pdf.busy ? "Preparing proposal…" : "Download solar proposal PDF"}</button>
           {pdf.error && <p className="compact" role="alert">{pdf.error}</p>}
         </section>
         <SolarCharts model={model}/>

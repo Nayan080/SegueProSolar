@@ -15,6 +15,13 @@
       "when": 1796722961030,
       "tag": "0001_slim_true_believers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796725163808,
+      "tag": "0002_abandoned_daredevil",
+      "breakpoints": true
     }
   ]
 }
