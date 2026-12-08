@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ChevronRight, FileText, IndianRupee, MapPin, ScanLine, Search, ShieldCheck, Sun, UsersRound, Zap } from "lucide-react";
 import { animate, motion, useInView, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { defaultInputs, discoms, estimate, fallbackSolar, knownPlace, money, number, presets, subsidySource } from "@segueprosolar/shared";
+import { LocationButton, useCurrentLocation } from "./current-location";
 
 const steps = [
   { title: "Pin your roof or land", text: "Search by city, street address or PIN code, then drop a pin at the installation site.", icon: MapPin },
@@ -43,6 +45,17 @@ function Stat({ icon: Icon, target, format, label }: { icon: typeof Sun; target:
 
 export default function Home() {
   const [query, setQuery] = useState("");
+  const [locationError, setLocationError] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const location = useCurrentLocation(({ point, accuracy }) => {
+    const params = new URLSearchParams({ lat: String(point.lat), lng: String(point.lng), source: "gps" });
+    if (accuracy !== null) params.set("accuracy", String(accuracy));
+    router.push(`/planner?${params}`);
+  }, (message) => {
+    setLocationError(message);
+    searchInput.current?.focus();
+  });
   const [active, setActive] = useState(0);
   const target = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target, offset: ["start 80%", "end 75%"] });
@@ -59,11 +72,12 @@ export default function Home() {
           <span className="eyebrow light"><span/> SOLAR PLANNING FOR INDIA</span>
           <h1>See what your roof<br className="hero-break"/> can <em>give back.</em></h1>
           <p>Measure your site from above, estimate your solar savings, and compare installers before you commit.</p>
-          <form className="hero-search" action="/planner">
+          <div className="hero-location-row"><form className="hero-search" action="/planner">
             <Search size={21}/>
-            <input aria-label="Enter your Indian city, address, or PIN code" name="q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Enter your city, address or PIN code" maxLength={180}/>
+            <input ref={searchInput} aria-label="Enter your Indian city, address, or PIN code" name="q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Enter your city, address or PIN code" maxLength={180}/>
             <button className="button button-amber">Start planning <ArrowRight size={18}/></button>
-          </form>
+          </form><LocationButton variant="hero-location" locating={location.locating} locate={() => { setLocationError(""); location.locate(); }}/></div>
+          {locationError && <p className="location-alert" role="alert">{locationError}</p>}
           <div className="quick-cities"><span>Try</span>{["Ghaziabad", "Pune", "Ahmedabad"].map((city) => <Link href={`/planner?q=${city}`} key={city}>{city}<ChevronRight size={13}/></Link>)}</div>
         </motion.div>
         <a href="#journey" className="hero-scroll" aria-label="Explore the solar planning journey"><ArrowDown size={19}/></a>

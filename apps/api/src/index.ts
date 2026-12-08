@@ -2,7 +2,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { z } from "zod";
 import { assessGeometry, assessmentModes, dealerSorts, dealerTiers, discoms, estimate, fallbackSolar, installationSegments, panelTypes, systemTypes } from "@segueprosolar/shared";
-import { geocode, getSolar, serviceGeometry } from "./providers.js";
+import { geocode, getSolar, reverseGeocode } from "./providers.js";
 import { findDealers } from "./db/directory.js";
 import { createProposal } from "./proposal.js";
 
@@ -47,6 +47,16 @@ app.get("/api/geocode", async (c) => {
   try { return c.json(await geocode(query.data)); }
   catch { return c.json({ error: "Address search is temporarily unavailable. Try a major city or use the map pin." }, 503); }
 });
+app.get("/api/reverse-geocode", async (c) => {
+  const coordinate = z.string().trim().min(1).transform(Number);
+  const parsed = z.object({ lat: coordinate, lng: coordinate }).pipe(point).safeParse(c.req.query());
+  if (!parsed.success) return c.json({ error: "Enter valid coordinates inside India." }, 400);
+  c.header("Cache-Control", "private, no-store");
+  try {
+    const found = await reverseGeocode(parsed.data);
+    return found ? c.json(found) : c.json({ error: "No Indian address found for this pin." }, 404);
+  } catch { return c.json({ error: "The address could not be looked up. Your map pin can still be used." }, 503); }
+});
 app.post("/api/solar", async (c) => {
   const parsed = z.object({ point, mode: z.enum(assessmentModes) }).safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Invalid solar request." }, 400);
@@ -56,7 +66,7 @@ app.post("/api/geometry", async (c) => {
   const parsed = geometry.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Invalid site geometry." }, 400);
   const { polygon, obstacles } = parsed.data;
-  try { return c.json(await serviceGeometry(polygon, obstacles) ?? assessGeometry(polygon, obstacles)); }
+  try { return c.json(assessGeometry(polygon, obstacles)); }
   catch { return c.json({ error: "Redraw the site as a closed boundary." }, 422); }
 });
 app.post("/api/dealers", async (c) => {

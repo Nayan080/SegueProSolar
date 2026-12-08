@@ -14,22 +14,31 @@ pnpm dev
 Open <http://localhost:3000>. The Hono API listens at <http://127.0.0.1:4000/health>.
 If these ports are in use, set `PORT` or `API_PORT` in your shell before
 starting the dev command.
-The default setup uses Leaflet and Esri imagery, built-in city/PIN lookups,
-submitted Nominatim searches and live PVGIS. It loads the built-in dealer
+The default setup uses Leaflet, Esri imagery, toggleable CARTO reference
+labels, submitted Nominatim searches and live PVGIS. Built-in city and PIN
+centres provide approximate results when address lookup is unavailable.
+It loads the built-in dealer
 directory when PostGIS is unavailable. With network access unavailable, the
 planner uses a labelled illustrative sunlight profile.
+
+Use **Use My Current Location** on localhost or HTTPS to set the site pin and
+see the browser's reported accuracy. You can drag the pin and edit drawn
+vertices at rooftop zoom. Drawing area on either map uses the WGS84
+ellipsoid. A suggested DISCOM should be confirmed from the electricity bill.
 
 ### Enable optional providers
 
 Copy `.env.example` to `.env` in the monorepo root and restart `pnpm dev`
 after changing settings.
 
-- Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for Google satellite maps. Use a browser
-  key restricted to your domain and the Maps JavaScript API.
+- Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for top-down Google hybrid maps and
+  India-only Places autocomplete. Use a browser key restricted to your
+  domain with Maps JavaScript API and Places API (New) enabled.
 - Set server-only `GOOGLE_MAPS_API_KEY` for Google Places and Solar, or use
   `GOOGLE_SOLAR_API_KEY` to split the Solar credential. Roof scan coverage varies.
   The map allows manual drawing when a roof scan is unavailable.
 - Configure `NOMINATIM_URL` and `NOMINATIM_USER_AGENT` for your deployment.
+  Set `NOMINATIM_REVERSE_URL` if reverse lookup is at a different base path.
   Public OSM lookup is intended for light use and runs on form submission
   with caching, app identification, attribution and a per-process rate limit.
   Use a managed or self-hosted endpoint for a production deployment.

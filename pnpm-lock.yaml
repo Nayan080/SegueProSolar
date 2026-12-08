@@ -105,6 +105,9 @@ importers:
 
   packages/shared:
     dependencies:
+      geographiclib-geodesic:
+        specifier: ^2.2.0
+        version: 2.2.0
       polygon-clipping:
         specifier: ^0.15.7
         version: 0.15.7
@@ -1213,6 +1216,9 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  geographiclib-geodesic@2.2.0:
+    resolution: {integrity: sha512-cIedo9VTYb0DFufodgibDmVfsWe9EASqb/kUByl09xc6PZYvLvlc89BHCThtGTPf2OII/zWJGxsR3Uz6O7QOVw==}
 
   get-tsconfig@4.14.7:
     resolution: {integrity: sha512-uT5DTS9DxGH3MRSl+tqgUAeHHOG9eiJQQS6U3fWoP3W2o3qeo8EZTGXVy97+/0RGZTykasxCr2coaVs/vGsujA==}
@@ -2375,6 +2381,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  geographiclib-geodesic@2.2.0: {}
 
   get-tsconfig@4.14.7:
     dependencies:

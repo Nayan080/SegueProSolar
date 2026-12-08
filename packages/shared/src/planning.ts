@@ -1,29 +1,29 @@
 import polygonClipping from "polygon-clipping";
+import geodesic from "geographiclib-geodesic";
 import type { Pair, Polygon, MultiPolygon } from "polygon-clipping";
 import type { AssessmentMode, InstallationSegment, PanelType, Point, SystemType } from "./index.js";
 
 const earth = 6371008.8;
 const radians = Math.PI / 180;
 export const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const ringArea = (ring: Pair[]) => Math.abs(ring.reduce((sum, [x, y], i) => {
-  const [nextX, nextY] = ring[(i + 1) % ring.length];
-  return sum + x * nextY - y * nextX;
-}, 0)) / 2;
+function ringArea(ring: Pair[]) {
+  const polygon = geodesic.Geodesic.WGS84.Polygon(false);
+  for (const [lng, lat] of ring) polygon.AddPoint(lat, lng);
+  return Math.abs(polygon.Compute(false, true).area ?? 0);
+}
 const areaOf = (shape: MultiPolygon) => shape.reduce((sum, [outer, ...holes]) =>
   sum + ringArea(outer) - holes.reduce((area, hole) => area + ringArea(hole), 0), 0);
 
 export function assessGeometry(site: Point[], obstacles: Point[][]) {
   if (site.length < 3) return { areaSqm: 0, excludedSqm: 0, usableSqm: 0 };
-  const center = site[0];
-  const project = (points: Point[]): Polygon => [points.map(({ lat, lng }) => [
-    (lng - center.lng) * radians * earth * Math.cos(center.lat * radians),
-    (lat - center.lat) * radians * earth,
-  ])];
-  const boundary = polygonClipping.union(project(site));
+  // Clip overlapping exclusions to the site before measuring WGS84 ring areas.
+  const coordinates = (points: Point[]): Polygon => [points.map(({ lat, lng }) => [lng, lat])];
+  const boundary = polygonClipping.union(coordinates(site));
   const exclusions = obstacles.filter((ring) => ring.length >= 3);
   const areaSqm = areaOf(boundary);
-  const usableSqm = exclusions.length ? areaOf(polygonClipping.difference(boundary, ...exclusions.map(project))) : areaSqm;
-  return { areaSqm, excludedSqm: Math.max(0, areaSqm - usableSqm), usableSqm };
+  const remaining = exclusions.length ? areaOf(polygonClipping.difference(boundary, ...exclusions.map(coordinates))) : areaSqm;
+  const usableSqm = Math.max(0, Math.min(areaSqm, remaining));
+  return { areaSqm, excludedSqm: areaSqm - usableSqm, usableSqm };
 }
 
 export function distanceKm(a: Point, b: Point) {

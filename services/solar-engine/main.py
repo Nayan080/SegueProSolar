@@ -1,11 +1,11 @@
 from datetime import datetime
-from math import cos, pi
 from os import getenv
 from typing import Annotated
 
 import httpx
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
+from geographiclib.geodesic import Geodesic
 from pydantic import BaseModel, Field
 from pvlib.solarposition import get_solarposition
 from shapely import make_valid
@@ -37,20 +37,28 @@ class Geometry(BaseModel):
 def geometry(request: Geometry) -> dict[str, float]:
     if len(request.polygon) < 3:
         return {"areaSqm": 0, "usableSqm": 0, "excludedSqm": 0}
-    origin = request.polygon[0]
-    metres_per_degree = 6371008.8 * pi / 180
+    def coordinates(ring: list[Point]):
+        return make_valid(Polygon([(point.lng, point.lat) for point in ring]))
 
-    def projected(ring: list[Point]):
-        return make_valid(Polygon([
-            ((point.lng - origin.lng) * metres_per_degree * cos(origin.lat * pi / 180),
-             (point.lat - origin.lat) * metres_per_degree)
-            for point in ring
-        ]))
+    def ring_area(ring) -> float:
+        model = Geodesic.WGS84.Polygon()
+        for lng, lat in ring.coords:
+            model.AddPoint(lat, lng)
+        return abs(model.Compute()[2])
 
-    site = projected(request.polygon)
-    excluded = unary_union([projected(ring) for ring in request.obstacles if len(ring) >= 3])
+    def area(shape) -> float:
+        if isinstance(shape, Polygon):
+            if shape.is_empty:
+                return 0
+            return ring_area(shape.exterior) - sum(ring_area(hole) for hole in shape.interiors)
+        return sum(area(part) for part in getattr(shape, "geoms", ()))
+
+    site = coordinates(request.polygon)
+    excluded = unary_union([coordinates(ring) for ring in request.obstacles if len(ring) >= 3])
     usable = site.difference(excluded)
-    return {"areaSqm": site.area, "usableSqm": usable.area, "excludedSqm": max(0, site.area - usable.area)}
+    site_area = area(site)
+    usable_area = max(0, min(site_area, area(usable)))
+    return {"areaSqm": site_area, "usableSqm": usable_area, "excludedSqm": site_area - usable_area}
 
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")

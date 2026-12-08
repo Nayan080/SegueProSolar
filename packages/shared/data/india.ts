@@ -1,4 +1,4 @@
-import type { Point, Site } from "../src/index.js";
+import type { IndiaAddress, Point, Site } from "../src/index.js";
 import { distanceKm } from "../src/planning.js";
 
 export const subsidySource = "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2010133&lang=1&reg=6";
@@ -50,7 +50,11 @@ const cityRows = [
   ["Hyderabad", 17.3850, 78.4867, "TGSPDCL", "500001"],
   ["Chennai", 13.0827, 80.2707, "TNPDCL", "600001"],
 ] as const;
-export const cities = cityRows.map(([city, lat, lng, discomCode, ...aliases]) => ({ name: city, city, lat, lng, discomCode, aliases }));
+export const cities = cityRows.map(([city, lat, lng, discomCode, pin, ...extra]) => ({
+  name: city, city, lat, lng, discomCode, pin, aliases: [pin, ...extra],
+  state: discoms.find(({ code }) => code === discomCode)?.state,
+  approximate: true,
+}));
 export const defaultSite: Site = cities[0];
 export function knownPlace(query: string): Site | undefined {
   const trimmed = query.trim().toLowerCase().replace(/,\s*india$/, "");
@@ -59,6 +63,30 @@ export function knownPlace(query: string): Site | undefined {
 export function nearestUtility(point: Point, maxDistance = 65): string {
   const nearest = cities.map((city) => ({ code: city.discomCode, km: distanceKm(city, point) })).sort((a, b) => a.km - b.km)[0];
   return nearest.km <= maxDistance ? nearest.code : "";
+}
+
+const normalized = (value = "") => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function inferIndianDiscom(address: IndiaAddress): string {
+  const state = normalized(address.state);
+  const sameState = (name?: string) => !state || normalized(name) === state || (state.includes("delhi") && name === "Delhi");
+  const eligible = cities.filter((city) => sameState(city.state));
+  const text = ` ${[address.locality, address.city, address.district].map(normalized).join(" ")} `;
+  const knownPin = eligible.find((city) => city.pin === address.pin);
+  const code = (candidate: string) => eligible.some(({ discomCode }) => discomCode === candidate) ? candidate : "";
+  if (text.includes(" greater noida ")) return code("NPCL");
+  if (knownPin) return knownPin.discomCode;
+  if (text.includes(" gautam buddha nagar ") || text.includes(" gautam buddh nagar ")) {
+    return text.includes(" noida ") ? code("PVVNL") : "";
+  }
+  // These cities contain several service territories. Confirm the utility from the bill
+  // when the address does not name a known service area or match an indexed PIN.
+  const ambiguous = ["Mumbai", "New Delhi", "Ahmedabad"];
+  for (const city of eligible) {
+    if (ambiguous.includes(city.city)) continue;
+    const names = [city.city, ...city.aliases.filter((alias) => !/^\d/.test(alias))];
+    if (names.some((name) => text.includes(` ${normalized(name)} `))) return city.discomCode;
+  }
+  return "";
 }
 export const presets = [
   { label: "3 kW Home", city: "Ghaziabad", segment: "residential", kw: 3, bill: 3000 },

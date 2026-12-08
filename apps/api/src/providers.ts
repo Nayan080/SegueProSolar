@@ -1,5 +1,5 @@
-import { fallbackSolar, knownPlace, months, nearestUtility } from "@segueprosolar/shared";
-import type { Point, Site, SolarResource, Roof, MonthYield } from "@segueprosolar/shared";
+import { fallbackSolar, inferIndianDiscom, isIndiaPoint, knownPlace, months } from "@segueprosolar/shared";
+import type { IndiaAddress, Point, Site, SolarResource, Roof, MonthYield } from "@segueprosolar/shared";
 
 async function remote<T>(url: URL, init: RequestInit = {}): Promise<T> {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(6500) });
@@ -21,15 +21,43 @@ function cache<K, V>(ttl: number) {
   };
 }
 const geocodeCache = cache<string, Site[]>(86400000);
-let nextSearch = 0;
-type GooglePlace = { formattedAddress: string; displayName?: { text: string }; location: { latitude: number; longitude: number }; addressComponents?: { shortText: string; types: string[] }[] };
-type NominatimPlace = { display_name: string; lat: string; lon: string; address?: { city?: string; town?: string } };
-function toSite(name: string, city: string, point: Point): Site {
-  return { ...point, name, city, discomCode: knownPlace(city)?.discomCode ?? nearestUtility(point) };
+const reverseCache = cache<string, Site | null>(86400000);
+let nextNominatimRequest = 0;
+type GooglePlace = { formattedAddress?: string; displayName?: { text: string }; location?: { latitude: number; longitude: number }; addressComponents?: { shortText: string; longText?: string; types: string[] }[] };
+type NominatimPlace = { display_name?: string; lat?: string; lon?: string; address?: Record<string, string>; };
+function toSite(name: string, address: IndiaAddress, point: Point): Site {
+  return { ...address, city: address.city ?? address.locality ?? address.district ?? address.state ?? "India", ...point, name, discomCode: inferIndianDiscom(address) };
+}
+function nominatimAddress(row: NominatimPlace): IndiaAddress {
+  const address = row.address ?? {};
+  return {
+    locality: address.neighbourhood ?? address.suburb ?? address.city_district ?? address.quarter ?? address.hamlet,
+    city: address.city ?? address.town ?? address.village ?? address.municipality,
+    district: address.state_district ?? address.county,
+    state: address.state ?? address.union_territory,
+    pin: address.postcode,
+  };
+}
+function googleAddress(place: GooglePlace): IndiaAddress {
+  const part = (type: string) => {
+    const component = place.addressComponents?.find(({ types }) => types.includes(type));
+    return component?.longText ?? component?.shortText;
+  };
+  return { locality: part("sublocality_level_1") ?? part("sublocality"), city: part("locality"), district: part("administrative_area_level_3") ?? part("administrative_area_level_2"), state: part("administrative_area_level_1"), pin: part("postal_code") };
+}
+async function nominatim<T>(method: "search" | "reverse", params: Record<string, string>) {
+  const search = new URL(process.env.NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/search");
+  const url = method === "reverse" ? new URL(process.env.NOMINATIM_REVERSE_URL ?? "reverse", search) : search;
+  const now = Date.now();
+  const wait = Math.max(0, nextNominatimRequest - now);
+  if (wait > 3300) throw new Error("Address lookup is busy. Wait a moment and retry.");
+  nextNominatimRequest = now + wait + 1100;
+  if (wait) await new Promise((done) => setTimeout(done, wait));
+  url.search = new URLSearchParams({ ...params, format: "jsonv2", addressdetails: "1", "accept-language": "en" }).toString();
+  return remote<T>(url, { headers: { "User-Agent": process.env.NOMINATIM_USER_AGENT || "SegueProSolar/1.0 solar-planner" } });
 }
 export async function geocode(query: string): Promise<Site[]> {
-  const city = knownPlace(query);
-  if (city) return [city];
+  const fallback = knownPlace(query);
   return geocodeCache(query.toLowerCase(), async () => {
     const googleKey = process.env.GOOGLE_MAPS_API_KEY;
     if (googleKey) {
@@ -39,17 +67,35 @@ export async function geocode(query: string): Promise<Site[]> {
           headers: { "Content-Type": "application/json", "X-Goog-Api-Key": googleKey, "X-Goog-FieldMask": "places.formattedAddress,places.displayName,places.location,places.addressComponents" },
           body: JSON.stringify({ textQuery: `${query}, India`, regionCode: "IN", pageSize: 5 }),
         });
-        const places = (result.places ?? []).filter((place) => place.addressComponents?.some((part) => part.types.includes("country") && part.shortText === "IN"));
-        if (places.length) return places.map((place) => toSite(place.formattedAddress, place.displayName?.text ?? query, { lat: place.location.latitude, lng: place.location.longitude }));
+        const places = (result.places ?? []).flatMap((place) => {
+          if (!place.location || !place.addressComponents?.some((part) => part.types.includes("country") && part.shortText === "IN")) return [];
+          const point = { lat: place.location.latitude, lng: place.location.longitude };
+          return isIndiaPoint(point) ? [toSite(place.formattedAddress ?? place.displayName?.text ?? query, googleAddress(place), point)] : [];
+        });
+        if (places.length) return places.slice(0, 5);
       } catch { /* continue with the configured OSM provider */ }
     }
-    if (nextSearch > Date.now()) throw new Error("Address search is busy. Wait a moment and retry.");
-    nextSearch = Date.now() + 1100;
-    const url = new URL(process.env.NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/search");
-    url.search = new URLSearchParams({ q: query, countrycodes: "in", format: "jsonv2", addressdetails: "1", limit: "5" }).toString();
-    const rows = await remote<NominatimPlace[]>(url, { headers: { "User-Agent": process.env.NOMINATIM_USER_AGENT || "SegueProSolar/1.0 solar-planner" } });
-    return rows.map(({ display_name, lat, lon, address }) => toSite(display_name, address?.city ?? address?.town ?? query, { lat: Number(lat), lng: Number(lon) }));
+    const term: Record<string, string> = /^\d{6}$/.test(query) ? { postalcode: query } : { q: query };
+    const rows = await nominatim<NominatimPlace[]>("search", { ...term, countrycodes: "in", limit: "6" });
+    const sites = rows.flatMap((row) => {
+      const point = { lat: Number(row.lat), lng: Number(row.lon) };
+      return row.display_name && isIndiaPoint(point) ? [toSite(row.display_name, nominatimAddress(row), point)] : [];
+    });
+    return sites.length ? sites.slice(0, 5) : fallback ? [fallback] : [];
+  }).catch((error: unknown) => {
+    if (fallback) return [fallback];
+    throw error;
   });
+}
+
+export async function reverseGeocode(point: Point): Promise<Site | null> {
+  const lat = point.lat.toFixed(6), lon = point.lng.toFixed(6);
+  const found = await reverseCache(`${lat},${lon}`, async () => {
+    const row = await nominatim<NominatimPlace>("reverse", { lat, lon, zoom: "18" });
+    if (!row.display_name || row.address?.country_code !== "in") return null;
+    return toSite(row.display_name, nominatimAddress(row), point);
+  });
+  return found ? { ...found, ...point } : null;
 }
 
 type PvgisRow = { month: number; E_m: number; "H(i)_m": number };
@@ -116,13 +162,4 @@ export async function getSolar(point: Point, mode: string): Promise<SolarResourc
   }
   try { return { source: "PVGIS", monthly: await pvgis(point, roof, mode), roof, roofStatus }; }
   catch { return { ...fallbackSolar(), roof, roofStatus }; }
-}
-
-export async function serviceGeometry(polygon: Point[], obstacles: Point[][]) {
-  if (!process.env.SOLAR_ENGINE_URL) return null;
-  try {
-    return await remote<{ areaSqm: number; usableSqm: number; excludedSqm: number }>(new URL("/geometry", process.env.SOLAR_ENGINE_URL), {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ polygon, obstacles }),
-    });
-  } catch { return null; }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaCapacity, assessGeometry, defaultInputs, estimate, fallbackSolar, knownPlace, matchDealers, residentialSubsidy, taxBenefits } from "@segueprosolar/shared";
+import { areaCapacity, assessGeometry, defaultInputs, estimate, fallbackSolar, inferIndianDiscom, knownPlace, matchDealers, residentialSubsidy, taxBenefits } from "@segueprosolar/shared";
 import type { Point } from "@segueprosolar/shared";
 
 test("PM Surya Ghar residential slabs and cap", () => {
@@ -18,18 +18,36 @@ test("C&I first-year tax shield models depreciation, half-year rules and GST bas
   assert.ok(Math.abs(combined.firstYearTaxShield - 50000) < .01);
 });
 
-test("overlapping obstacles are clipped to the site and only subtracted once", () => {
-  const origin = { lat: 28.6692, lng: 77.4538 };
-  const radians = Math.PI / 180;
-  const metre = 1 / (6371008.8 * radians);
-  const ring = (left: number, right: number, bottom: number, top: number): Point[] =>
+const ghaziabad = { lat: 28.6692, lng: 77.4538 };
+// WGS84 meridional and prime-vertical scale at the fixture origin.
+const ghaziabadRing = (left: number, right: number, bottom: number, top: number): Point[] =>
     [[left, bottom], [right, bottom], [right, top], [left, top]]
-      .map(([x, y]) => ({ lat: origin.lat + y * metre, lng: origin.lng + x * metre / Math.cos(origin.lat * radians) }));
-  const result = assessGeometry(ring(0, 10, 0, 10), [ring(0, 4, 0, 5), ring(2, 6, -2, 5)]);
+      .map(([x, y]) => ({ lat: ghaziabad.lat + y * 0.000009022801156231402, lng: ghaziabad.lng + x * 0.000010230438524635164 }));
+
+test("a 10 m square in Ghaziabad measures 100 m² and 1,076 sq ft", () => {
+  const square = ghaziabadRing(0, 10, 0, 10);
+  const { usableSqm } = assessGeometry(square, []);
+  assert.ok(Math.abs(usableSqm - 100) < .02);
+  assert.ok(Math.abs(usableSqm * 10.7639 - 1076.39) < .21);
+  assert.ok(Math.abs(assessGeometry(square.toReversed(), []).usableSqm - usableSqm) < .001);
+});
+
+test("overlapping obstacles are clipped to the site and only subtracted once", () => {
+  const result = assessGeometry(ghaziabadRing(0, 10, 0, 10), [ghaziabadRing(0, 4, 0, 5), ghaziabadRing(2, 6, -2, 5)]);
   assert.ok(Math.abs(result.usableSqm - 70) < .02);
   assert.ok(Math.abs(areaCapacity(result.usableSqm, "rooftop") - 70 / 8.36) < .02);
   assert.ok(areaCapacity(result.usableSqm, "open_land") < areaCapacity(result.usableSqm, "rooftop"));
   assert.equal(estimate({ ...defaultInputs, areaSqm: result.usableSqm, requestedKw: 10, sanctionedKw: 4 }, fallbackSolar()).kw, 4);
+});
+
+test("Indian DISCOM suggestions use state, locality, district and PIN", () => {
+  assert.equal(inferIndianDiscom({ state: "Uttar Pradesh", district: "Ghaziabad", locality: "Indirapuram", pin: "201014" }), "PVVNL");
+  assert.equal(inferIndianDiscom({ state: "Uttar Pradesh", city: "Noida", district: "Gautam Buddh Nagar" }), "PVVNL");
+  assert.equal(inferIndianDiscom({ state: "Uttar Pradesh", city: "Greater Noida", district: "Gautam Buddha Nagar" }), "NPCL");
+  assert.equal(inferIndianDiscom({ state: "Uttar Pradesh", city: "Lucknow" }), "MVVNL");
+  assert.equal(inferIndianDiscom({ state: "Haryana", city: "Gurgaon" }), "DHBVN");
+  assert.equal(inferIndianDiscom({ state: "Haryana", district: "Ghaziabad" }), "");
+  assert.equal(inferIndianDiscom({ state: "Delhi", city: "New Delhi" }), "");
 });
 
 test("dealer directory applies radius, capacity, and deterministic distance sorting", () => {
