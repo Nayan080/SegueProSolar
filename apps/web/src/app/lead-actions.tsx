@@ -1,4 +1,5 @@
 "use client";
+import { MobileField } from "./mobile-field";
 import { useState } from "react";
 import { money, monthlyEmi } from "@segueprosolar/shared";
 
@@ -49,7 +50,7 @@ export function LeadActions({ site, budget, monthlySavings }: { site: Context; b
           <p>The enquiry requests follow-up. The lender determines approval and actual terms.</p>
         </>}
         <label>Name <input name="name" minLength={2} maxLength={100} autoComplete="name" required/></label>
-        <label>Phone <input name="phone" type="tel" minLength={10} maxLength={18} autoComplete="tel" required/></label>
+        <MobileField/>
         <label><input type="checkbox" name="consent" required/> I agree to share my contact and site details for this enquiry.</label>
         <button className="button button-dark" disabled={busy}>Send enquiry</button> <button type="button" className="button button-outline" onClick={() => setAction(undefined)}>Cancel</button>
       </form>

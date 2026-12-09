@@ -163,3 +163,9 @@ To import a deactivated list downloaded from PM Surya Ghar, provide a CSV with a
 The import adds or updates listed names. Omission from a later file does not reinstate a vendor. Sponsorship is opt-in on the product or dealer record. The public event endpoint writes impression and click events to application logs.
 
 Set `WHATSAPP_SUPPORT_NUMBER` to the verified international support number. The optional `DELHI_BUILDING_FOOTPRINTS_JSON` accepts an attributed OSM building snapshot represented as closed rings of latitude and longitude points. Keep the snapshot current and distributed with its OSM attribution.
+
+### Site identity and contact
+
+The web app uses the production origin in `apps/web/src/app/seo.ts` for canonicals, social previews, and the sitemap. The sitemap includes the public locality and catalog pages. The manifest and branded icons are served by the web app.
+
+Contact requests require a configured `DATABASE_URL` and write consented messages to `qualified_leads` with kind `contact`. Ensure this queue is monitored before launch. Set `WHATSAPP_SUPPORT_NUMBER` on the web service to show the verified support number on Contact and in the footer.

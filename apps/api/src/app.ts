@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "./db/client.js";
 import { dealerDirectory } from "@segueprosolar/shared";
+import { invalidPinQuery } from "@segueprosolar/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { assessGeometry, assessmentModes, dealerSorts, dealerTiers, discoms, estimate, fallbackSolar, installationSegments, panelTypes, systemTypes } from "@segueprosolar/shared";
@@ -16,7 +17,10 @@ app.route("/api/store", store);
 app.route("/api/leads", leads);
 app.get("/health", (c) => c.json({ status: "ok", service: "segueprosolar-api" }));
 app.get("/api", (c) => c.json({ status: "ok", service: "segueprosolar-api" }));
-app.get("/api/health", (c) => c.json({ status: "ok" }));
+app.get("/api/health", (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ status: "ok" as const, timestamp: new Date().toISOString(), region: "delhi-first" as const });
+});
 app.get("/api/discoms", (c) => c.json(discoms));
 
 const point = z.object({ lat: z.number().min(6).max(38), lng: z.number().min(67).max(99) });
@@ -47,6 +51,7 @@ app.get("/api/geocode", (c) => c.redirect(`/api/gis/geocode?q=${encodeURICompone
 app.get("/api/gis/geocode", async (c) => {
   const query = z.string().trim().min(2).max(180).safeParse(c.req.query("q"));
   if (!query.success) return c.json({ error: "Enter an Indian address, city or PIN." }, 400);
+  if (invalidPinQuery(query.data)) return c.json({ error: "Enter a six-digit Indian PIN code beginning with 1–9." }, 400);
   try { return c.json(await geocode(query.data)); }
   catch { return c.json({ error: "Address search is temporarily unavailable. Try a major city or use the map pin." }, 503); }
 });

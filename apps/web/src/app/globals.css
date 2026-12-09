@@ -32,7 +32,7 @@ a { color: inherit; text-decoration: none; }
 .nav { min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 780; letter-spacing: -.055em; font-size: 22px; color: var(--teal); white-space: nowrap; }
 .brand > span:last-child > span { color: #067255; }
-.logo { width: 36px; height: 36px; border-radius: 10px; background: var(--teal); color: #ffd36e; display: grid; place-items: center; }
+.brand > svg { flex: none; }
 .desktop-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 12px 24px; color: var(--teal); font-weight: 650; font-size: 14px; }
 .mobile-nav { display: none; }
 .nav nav > a:not(.button):hover, .text-link:hover { text-decoration: underline; }
@@ -245,10 +245,13 @@ details ul { font-size: 13px; margin: 5px 0; padding-left: 20px; list-style: dis
 @media (max-width: 800px) {
   .nav { min-height: 64px; gap: 12px; }
   .desktop-nav { display: none; }
-  .mobile-nav { display: block; margin: 0; }
-  .mobile-nav summary { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; }
-  .mobile-nav nav { position: absolute; z-index: var(--layer-popover); inset-inline-end: var(--gutter); inset-block-start: calc(100% - 4px); display: grid; gap: 5px; inline-size: min(15rem, calc(100% - 2 * var(--gutter))); padding: 10px; background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #0f172a29; }
-  .mobile-nav nav > a:not(.button) { padding: 9px; }
+  .mobile-nav { display: block; }
+  .navigation-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(22rem, calc(100% - 24px)); height: 100dvh; max-height: 100dvh; padding: 0; border: 0; background: var(--paper); color: var(--teal); overflow: auto; overscroll-behavior: contain; }
+  .navigation-drawer::backdrop { background: #0a2527a8; }
+  .navigation-drawer[open] { animation: drawer-in 160ms ease-out; }
+  .navigation-drawer-content { min-height: 100%; padding: clamp(12px, 4vw, 24px); }
+  .navigation-drawer-content nav { display: grid; gap: 8px; }
+  .navigation-drawer-content nav > a:not(.button) { padding: 10px; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 800px) {
   .hero { min-height: 520px; background-position: 58% center; }
@@ -268,7 +271,7 @@ details ul { font-size: 13px; margin: 5px 0; padding-left: 20px; list-style: dis
 }
 @media (max-width: 470px) {
   .brand { font-size: 18px; gap: 6px; }
-  .logo { width: 30px; height: 30px; }
+  .brand > svg { width: 30px; height: 30px; }
   .hero h1 { font-size: 46px; }
   .hero-search { padding-left: 8px; gap: 5px; }
   .hero-search input { font-size: 12px; }
@@ -332,3 +335,20 @@ body:has(dialog[open]) { overflow: hidden; }
 .reading-page table { min-inline-size: 17rem; }
 .reading-page caption, .store-cart caption { text-align: start; font-weight: 700; }
 .reading-page p a, .vendor-check > a { text-decoration: underline; text-underline-offset: 3px; }
+
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.product-art { display: block; width: 100%; height: auto; background: var(--teal); border-radius: 12px; }
+.product-detail .product-art { width: min(100%, 30rem); }
+.product-info { display: grid; gap: 7px; }
+.store-products h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.loading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin-block-start: 16px; }
+.loading-block { min-block-size: 14rem; background: linear-gradient(120deg, #f0f5ef, #e4eee5, #f0f5ef); }
+.contact-form { display: grid; gap: 14px; width: min(100%, 38rem); }
+.contact-form label { min-width: 0; }
+.contact-form input:not([type="checkbox"]), .contact-form textarea { display: block; width: 100%; border: 1px solid #809992; border-radius: 6px; padding: 7px 9px; }
+.contact-form textarea { resize: vertical; }
+.contact-form button { justify-self: start; }
+.mobile-field-control { display: flex; gap: 8px; align-items: center; }
+.mobile-field-control > span { flex: none; }
+.mobile-field-control input { min-width: 0; }
+.mobile-field small { display: block; color: var(--muted); margin-top: 4px; }

@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Download, MapPin, ScanLine, Search, Shapes, Sun, Trash2, Undo2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { assessGeometry, defaultInputs, defaultSite, discoms, detectUtilityLocally, delhiPolicy, estimate, monthlyEmi, fallbackSolar, installationSegments, isIndiaPoint, knownPlace, money, number, panelTypes, presets, systemTypes, upPolicy } from "@segueprosolar/shared";
+import { invalidPinQuery, assessGeometry, defaultInputs, defaultSite, discoms, detectUtilityLocally, delhiPolicy, estimate, monthlyEmi, fallbackSolar, installationSegments, isIndiaPoint, knownPlace, money, number, panelTypes, presets, systemTypes, upPolicy } from "@segueprosolar/shared";
 import type { DealerQuery, EstimateInput, Point, Site, SolarResource, UtilityDetection } from "@segueprosolar/shared";
 import { SolarCharts } from "./charts";
 import { LocationButton, useCurrentLocation } from "../current-location";
@@ -155,6 +155,7 @@ export default function Planner() {
   const runSearch = useCallback(async (value: string) => {
     activeSearch.current?.abort();
     const trimmed = value.trim();
+    if (invalidPinQuery(trimmed)) { setSearching(false); setSearch({ results: [], message: "Enter a six-digit Indian PIN code beginning with 1–9." }); searchInput.current?.focus(); return; }
     if (trimmed.length < 2) { setSearching(false); setSearch({ results: [], message: "Enter a city, street address, or PIN code." }); return; }
     const controller = new AbortController();
     activeSearch.current = controller;

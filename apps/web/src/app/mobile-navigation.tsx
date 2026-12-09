@@ -2,24 +2,25 @@
 
 import { useRef } from "react";
 import type { ReactNode } from "react";
+import { Menu, X } from "lucide-react";
+import { BrandLogo } from "./brand-logo";
 
 export function MobileNavigation({ children }: { children: ReactNode }) {
-  const details = useRef<HTMLDetailsElement>(null);
-  const summary = useRef<HTMLElement>(null);
-  function close(restoreFocus = false) {
-    if (details.current) details.current.open = false;
-    if (restoreFocus) summary.current?.focus();
-  }
+  const drawer = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
-  return <details ref={details} className="mobile-nav" onKeyDown={event => {
-    if (event.key === "Escape" && details.current?.open) {
-      event.preventDefault();
-      close(true);
-    }
-  }}>
-    <summary ref={summary}>Menu</summary>
-    <nav aria-label="Mobile navigation" onClick={event => {
-      if (event.target instanceof Element && event.target.closest("a")) close();
-    }}>{children}</nav>
-  </details>;
+  return <div className="mobile-nav">
+    <button ref={trigger} className="button button-outline" type="button" aria-label="Open navigation menu"
+      aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={20}/></button>
+    <dialog ref={drawer} className="navigation-drawer" aria-label="Navigation menu"
+      onClose={() => trigger.current?.focus()} onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
+      <div className="navigation-drawer-content" onClick={event => {
+        if (event.target instanceof Element && event.target.closest("a")) drawer.current?.close();
+      }}>
+        <div className="dialog-heading"><BrandLogo/><button className="button button-outline" type="button" aria-label="Close navigation menu"
+          onClick={() => drawer.current?.close()}><X size={20}/></button></div>
+        <nav aria-label="Mobile navigation">{children}</nav>
+      </div>
+    </dialog>
+  </div>;
 }

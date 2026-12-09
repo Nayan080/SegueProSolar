@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ChevronRight, FileText, IndianRupee, MapPin, ScanLine, Search, ShieldCheck, Sun, UsersRound, Zap } from "lucide-react";
 import { animate, motion, useInView, useReducedMotion, useScroll, useSpring } from "motion/react";
-import { defaultInputs, discoms, estimate, fallbackSolar, knownPlace, money, number, presets, subsidySource } from "@segueprosolar/shared";
+import { invalidPinQuery, defaultInputs, discoms, estimate, fallbackSolar, knownPlace, money, number, presets, subsidySource } from "@segueprosolar/shared";
 import { LocationButton, useCurrentLocation } from "./current-location";
 
 const steps = [
@@ -74,9 +74,14 @@ export default function Home() {
           <span className="eyebrow light"><span/> SOLAR PLANNING FOR INDIA</span>
           <h1>See what your roof<br className="hero-break"/> can <em>give back.</em></h1>
           <p>Measure your site from above, estimate your solar savings, and compare installers before you commit.</p>
-          <div className="hero-location-row"><form className="hero-search" action="/planner">
+          <div className="hero-location-row"><form className="hero-search" action="/planner" onSubmit={event => {
+            if (!invalidPinQuery(query)) return;
+            event.preventDefault();
+            setLocationError("Enter a six-digit Indian PIN code beginning with 1–9.");
+            searchInput.current?.focus();
+          }}>
             <Search size={21}/>
-            <input ref={searchInput} aria-label="Enter your Indian city, address, or PIN code" name="q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Enter your city, address or PIN code" maxLength={180}/>
+            <input ref={searchInput} aria-label="Enter your Indian city, address, or PIN code" name="q" value={query} onChange={(e) => { setQuery(e.target.value); setLocationError(""); }} placeholder="Enter your city, address or PIN code" maxLength={180}/>
             <button className="button button-amber">Start planning <ArrowRight size={18}/></button>
           </form><LocationButton variant="hero-location" locating={location.locating} locate={() => { setLocationError(""); location.locate(); }}/></div>
           {locationError && <p className="location-alert" role="alert">{locationError}</p>}

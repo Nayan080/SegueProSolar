@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { monthlyEmi, residentialSubsidy, discoms } from "@segueprosolar/shared";
+import { indianMobilePattern, monthlyEmi, residentialSubsidy, discoms } from "@segueprosolar/shared";
 import catalog from "../../../packages/shared/data/store-catalog.json" with { type: "json" };
 import { settlementSplit } from "../../../packages/shared/payments/razorpay-route.js";
 import { db } from "./db/client.js";
@@ -39,7 +39,7 @@ const order = cart.extend({
   consent: z.literal(true),
   referralCode: z.string().regex(/^SPS-[A-Z0-9]{8,32}$/).optional(),
   customerName: z.string().trim().min(2).max(100),
-  customerPhone: z.string().trim().regex(/^\+?[0-9 ()-]{10,18}$/),
+  customerPhone: z.string().trim().regex(indianMobilePattern),
 });
 
 type Product = typeof catalog[number];

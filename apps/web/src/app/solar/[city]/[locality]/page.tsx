@@ -1,20 +1,11 @@
 import type { Metadata } from "next";
+import { localities } from "../../localities";
+import { pageMetadata } from "../../../seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { discoms, matchDealers, money } from "@segueprosolar/shared";
 
-const localities = [
-  ["delhi","saket","Saket",28.5245,77.2066,"BRPL"],
-  ["delhi","rohini","Rohini",28.732,77.104,"TPDDL"],
-  ["delhi","dwarka","Dwarka",28.592,77.046,"BRPL"],
-  ["delhi","laxmi-nagar","Laxmi Nagar",28.6325,77.278,"BYPL"],
-  ["delhi","connaught-place","Connaught Place",28.6315,77.2167,"NDMC"],
-  ["delhi","janakpuri","Janakpuri",28.622,77.088,"BRPL"],
-  ["delhi","vasant-kunj","Vasant Kunj",28.528,77.153,"BRPL"],
-  ["delhi","pitampura","Pitampura",28.699,77.133,"TPDDL"],
-  ["ghaziabad","ghaziabad","Ghaziabad",28.6692,77.4538,"PVVNL"],
-  ["noida","noida","Noida",28.571,77.326,"PVVNL"],
-] as const;
+
 
 type Props = { params: Promise<{ city: string; locality: string }> };
 export const dynamicParams = false;
@@ -24,9 +15,9 @@ async function resolve({ params }: Props) {
   return localities.find(row => row[0] === city && row[1] === locality) ?? notFound();
 }
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const [, , name, , , code] = await resolve(props);
-  return { title: `3 kW Solar Price & Subsidy in ${name} (${code}) | SegueProSolar`,
-    description: `Check indicative ${code} tariffs and solar incentives and compare rooftop installers near ${name}.` };
+  const [city, locality, name, , , code] = await resolve(props);
+  return pageMetadata(`3 kW Solar Price & Subsidy in ${name} (${code})`,
+    `Check indicative ${code} tariffs and solar incentives and compare rooftop installers near ${name}.`, `/solar/${city}/${locality}`);
 }
 export default async function LocalSolar(props: Props) {
   const [, , name, lat, lng, code] = await resolve(props);

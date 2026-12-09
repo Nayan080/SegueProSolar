@@ -64,5 +64,5 @@ try {
       }
     }
   });
-  console.log(`Seed ready: ${dealerDirectory.length} directory entries and ${discoms.length} utilities.`);
+  console.info(`Seed ready: ${dealerDirectory.length} directory entries and ${discoms.length} utilities.`);
 } finally { await pool.end(); }

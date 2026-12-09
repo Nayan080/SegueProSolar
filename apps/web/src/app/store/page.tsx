@@ -2,6 +2,9 @@
 
 import { LeadActions, shareReport } from "../lead-actions";
 import { Featured, trackFeatured } from "../featured";
+import { MobileField } from "../mobile-field";
+import { ProductArt } from "./product-art";
+import { findProduct } from "./catalog";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -48,6 +51,8 @@ export default function Store() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const product = findProduct(new URL(window.location.href).searchParams.get("product") ?? "");
+    if (product) setCategory(product.category);
     try {
       const saved = sessionStorage.getItem("solar-store-cart");
       if (saved) {
@@ -143,11 +148,12 @@ export default function Store() {
     <div className="store-layout">
       <section className="store-products" aria-label="Products">{products.filter(product => product.category === category).map(product =>
         <article className="panel" key={product.id}>
-          <strong>{product.brand}</strong><h2>{product.name}</h2>
+          <ProductArt category={product.category}/>
+          <strong>{product.brand}</strong><h2><Link href={`/store/${product.id}`}>{product.name}</Link></h2>
           <p>{money(product.offer?.price ?? product.price)} hardware estimate</p>
           <p>{money(monthlyEmi((product.offer?.price ?? product.price) + (checkoutMode === "subsidized_turnkey" ? (product.offer?.install ?? product.install) * product.capacityKw : 0), .09, 5))}/month estimated before subsidy</p>
           <p>{product.isDcr ? "DCR specification" : "Non-DCR or not applicable"} · {product.offer?.almm ? "ALMM listed" : "ALMM unverified"}</p>
-          <p>{product.offer ? `${product.offer.partner}${product.offer.demo ? " (sample offer)" : ""}${product.offer.km == null ? "" : ` · ${product.offer.km.toFixed(1)} km`} · ${product.offer.days} days estimated` : "Partner and delivery pending confirmation"}</p>
+          <p>{product.offer ? `${product.offer.partner}${product.offer.demo ? " (illustrative pricing)" : ""}${product.offer.km == null ? "" : ` · ${product.offer.km.toFixed(1)} km`} · ${product.offer.days} days estimated` : "Partner and delivery pending confirmation"}</p>
           <details><summary>Bill of materials</summary><ul>{product.bom.map(line => <li key={line}>{line}</li>)}</ul></details>
           <div className="store-tabs"><button className="button button-dark" onClick={() => add(product.id)}>{category === "bulk" ? "Add to quote request" : "Add to cart"}</button>
           <button className="button button-outline" onClick={() => compare(product)}>Swap & save · Compare brands</button></div>
@@ -187,7 +193,7 @@ export default function Store() {
           </div>}
           {items.length > 0 && <form onSubmit={checkout}>
             <label>Name<input name="name" autoComplete="name" required minLength={2} maxLength={100}/></label>
-            <label>Phone<input name="phone" type="tel" autoComplete="tel" required minLength={10} maxLength={18}/></label>
+            <MobileField/>
             <label><input name="consent" type="checkbox" required/> I consent to use of my contact and site details to process this order request as described in the <Link href="/privacy">Privacy Policy</Link>.</label>
             <p>Checkout records a request. Milestones remain locked until confirmation.</p>
             <button className="button button-dark" disabled={busy || !quote}>{busy ? "Saving…" : "Submit order request"}</button>

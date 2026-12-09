@@ -19,5 +19,5 @@ try {
       target: deactivatedVendors.name, set: { sourceUrl: row.sourceUrl, updatedAt: new Date() },
     });
   });
-  console.log(`Imported ${unique.length} deactivated vendors.`);
+  console.info(`Imported ${unique.length} deactivated vendors.`);
 } finally { await pool.end(); }

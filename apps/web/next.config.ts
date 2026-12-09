@@ -14,6 +14,14 @@ export default function nextConfig(phase: string): NextConfig {
       config.resolve.extensionAlias = { ...config.resolve.extensionAlias, ".js": [".js", ".ts", ".tsx"] };
       return config;
     },
+    async headers() {
+      return [{ source: "/:path*", headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "geolocation=(self)" },
+      ] }];
+    },
     async rewrites() {
       // The Vercel gateway sends /api requests directly to the Hono service.
       if (process.env.VERCEL === "1" || process.env.VERCEL_ENV) return [];
