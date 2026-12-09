@@ -4,7 +4,7 @@ import { localities } from "./solar/localities";
 import { products } from "./store/catalog";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ["/", "/planner", "/store", "/dealers", "/about", "/contact", "/privacy", "/terms", "/subsidy-disclaimer",
+  const paths = ["/", "/planner", "/ai", "/store", "/dealers", "/about", "/contact", "/privacy", "/terms", "/subsidy-disclaimer",
     ...localities.map(([city, locality]) => `/solar/${city}/${locality}`),
     ...products.map(product => `/store/${product.id}`),
   ];

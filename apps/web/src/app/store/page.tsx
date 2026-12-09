@@ -51,8 +51,13 @@ export default function Store() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const product = findProduct(new URL(window.location.href).searchParams.get("product") ?? "");
+    const params = new URL(window.location.href).searchParams;
+    const product = findProduct(params.get("product") ?? "");
     if (product) setCategory(product.category);
+    if (product && params.get("from") === "ai") {
+      setItems([{ id: product.id, quantity: 1 }]);
+      return;
+    }
     try {
       const saved = sessionStorage.getItem("solar-store-cart");
       if (saved) {

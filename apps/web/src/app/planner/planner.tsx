@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Download, MapPin, ScanLine, Search, Shapes, Sun, Trash2, Undo2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { invalidPinQuery, assessGeometry, defaultInputs, defaultSite, discoms, detectUtilityLocally, delhiPolicy, estimate, monthlyEmi, fallbackSolar, installationSegments, isIndiaPoint, knownPlace, money, number, panelTypes, presets, systemTypes, upPolicy } from "@segueprosolar/shared";
+import { invalidPinQuery, assessGeometry, defaultInputs, defaultSite, cities, discoms, detectUtilityLocally, delhiPolicy, estimate, monthlyEmi, fallbackSolar, installationSegments, isIndiaPoint, knownPlace, money, number, panelTypes, presets, systemTypes, upPolicy } from "@segueprosolar/shared";
 import type { DealerQuery, EstimateInput, Point, Site, SolarResource, UtilityDetection } from "@segueprosolar/shared";
 import { SolarCharts } from "./charts";
 import { LocationButton, useCurrentLocation } from "../current-location";
@@ -44,7 +44,19 @@ export default function Planner() {
   const preset = presetParam === null ? undefined : presets[Number(presetParam)];
   const initialQuery = params.get("q") ?? "";
   const initialGps = gpsFromQuery(params);
-  const initialSite = initialGps ? pinnedSite(initialGps.point) : (preset && knownPlace(preset.city)) || defaultSite;
+  const fromAi = params.get("source") === "ai";
+  function importedNumber(key: string, min: number, max: number) {
+    const raw = fromAi ? params.get(key) : null;
+    if (!raw?.trim()) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= min && value <= max ? value : null;
+  }
+  const importedUtility = fromAi ? discoms.find(row => row.code === params.get("discom")) : undefined;
+  const importedPoint = { lat: importedNumber("lat", 6, 38) ?? NaN, lng: importedNumber("lng", 67, 99) ?? NaN };
+  const manualSite = isIndiaPoint(importedPoint) ? pinnedSite(importedPoint)
+    : (importedUtility && cities.find(city => city.discomCode === importedUtility.code)) || defaultSite;
+  const initialSite = fromAi ? { ...manualSite, discomCode: importedUtility?.code ?? manualSite.discomCode }
+    : initialGps ? pinnedSite(initialGps.point) : (preset && knownPlace(preset.city)) || defaultSite;
   const [site, setSite] = useState<Site>(initialSite);
   const [center, setCenter] = useState<Point>(initialSite);
   const [query, setQuery] = useState(initialQuery || preset?.city || "");
@@ -87,13 +99,21 @@ export default function Planner() {
   }, []);
   const activeSearch = useRef<AbortController | null>(null);
   const activeReverse = useRef<AbortController | null>(null);
-  const manualUtility = useRef<string | null>(null);
+  const manualUtility = useRef<string | null>(importedUtility?.code ?? null);
   const [pdf, setPdf] = useState({ busy: false, error: "" });
   const reduce = useReducedMotion();
   const [fields, setFields] = useState<EstimateInput>(() => {
     const utility = discoms.find((entry) => entry.code === initialSite.discomCode);
-    return { ...defaultInputs, segment: preset?.segment ?? "residential", bill: preset?.bill ?? 3000, requestedKw: preset?.kw ?? null,
-      tariff: (preset && preset.segment !== "residential" ? utility?.businessRate : utility?.homeRate) ?? 7 };
+    const initialSegment = (fromAi && installationSegments.find(value => value === params.get("segment"))) || preset?.segment || "residential";
+    const billing = importedNumber("bill", 0, 1e8);
+    const households = importedNumber("households", 1, 100000);
+    return { ...defaultInputs, segment: initialSegment, bill: billing ?? preset?.bill ?? 3000,
+      requestedKw: importedNumber("kw", .1, 100000) ?? preset?.kw ?? null,
+      sanctionedKw: importedNumber("load", .1, 100000),
+      households: households ? Math.floor(households) : defaultInputs.households,
+      system: fromAi && params.get("system") === "hybrid" ? "hybrid" : defaultInputs.system,
+      tariff: (fromAi ? (initialSegment === "commercial" || initialSegment === "industrial" ? utility?.businessRate : utility?.homeRate)
+        : preset && preset.segment !== "residential" ? utility?.businessRate : utility?.homeRate) ?? 7 };
   });
   const utility = discoms.find((entry) => entry.code === site.discomCode);
   const rules = utilityMatch?.utilityCode === site.discomCode ? utilityMatch.localSubsidyRules : null;

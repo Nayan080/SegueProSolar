@@ -11,10 +11,12 @@ import { createProposal } from "./proposal.js";
 import { buildingFootprint, detectUtility } from "./gis.js";
 import store from "./store.js";
 import leads from "./leads.js";
+import ai from "./ai/routes.js";
 
 const app = new Hono();
 app.route("/api/store", store);
 app.route("/api/leads", leads);
+app.route("/api/ai", ai);
 app.get("/health", (c) => c.json({ status: "ok", service: "segueprosolar-api" }));
 app.get("/api", (c) => c.json({ status: "ok", service: "segueprosolar-api" }));
 app.get("/api/health", (c) => {

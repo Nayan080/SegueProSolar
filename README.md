@@ -169,3 +169,9 @@ Set `WHATSAPP_SUPPORT_NUMBER` to the verified international support number. The 
 The web app uses the production origin in `apps/web/src/app/seo.ts` for canonicals, social previews, and the sitemap. The sitemap includes the public locality and catalog pages. The manifest and branded icons are served by the web app.
 
 Contact requests require a configured `DATABASE_URL` and write consented messages to `qualified_leads` with kind `contact`. Ensure this queue is monitored before launch. Set `WHATSAPP_SUPPORT_NUMBER` on the web service to show the verified support number on Contact and in the footer.
+
+### Solar AI Studio
+
+Open `/ai` for the bill scanner, quote auditor, solar advisor and official policy library. Samples, supported text patterns and the versioned policy excerpts work without Groq. For live inference set `GROQ_API_KEY` on the API service only, plus the optional model overrides in `.env.example`. Use the Groq console to confirm the selected models are available on your account.
+
+Remove personal identifiers from bills and quotes before submission. The app does not save Studio uploads or conversations. When live inference is configured, document input goes to Groq. The Studio rate limiter runs per API instance. Update `packages/shared/data/policy-kb.json` when official guidance changes. Quote price bands use the existing calculator's indicative installation estimate rather than a live market price feed.

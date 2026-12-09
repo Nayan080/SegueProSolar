@@ -1,0 +1,144 @@
+{
+  "version": "2026-12-09",
+  "chunks": [
+    {
+      "id": "cfa",
+      "title": "PM Surya Ghar residential assistance",
+      "keywords": [
+        "central",
+        "surya ghar",
+        "cfa",
+        "78000",
+        "subsidy",
+        "सब्सिडी"
+      ],
+      "text": "For eligible residential grid-connected rooftops in the standard rate category, central assistance is ₹30,000 per kW for the first 2 kW and ₹18,000 for the third kW, up to ₹78,000. Check project eligibility through the national portal.",
+      "url": "https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf#page=7"
+    },
+    {
+      "id": "dcr",
+      "title": "Domestic Content Requirement",
+      "keywords": [
+        "dcr",
+        "domestic",
+        "non-dcr",
+        "module",
+        "panel",
+        "पैनल"
+      ],
+      "text": "PM Surya Ghar central assistance requires domestically manufactured modules made with domestically manufactured cells. Using non-DCR modules makes the installation ineligible for central assistance.",
+      "url": "https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf#page=10"
+    },
+    {
+      "id": "delhi-capital",
+      "title": "Delhi residential capital subsidy",
+      "keywords": [
+        "delhi",
+        "capital",
+        "26000",
+        "दिल्ली"
+      ],
+      "text": "Delhi’s September 2026 amendment provides eligible residential installations with ₹26,000 per kW up to 3 kW, capped at ₹78,000. This state assistance is separate from central assistance.",
+      "url": "https://mnre.gov.in/static/uploads/2026/11/56fea24f08160826d664085b98184e9c.pdf#page=8"
+    },
+    {
+      "id": "delhi-gbi",
+      "title": "Delhi legacy generation incentive",
+      "keywords": [
+        "gbi",
+        "generation based",
+        "₹3/unit",
+        "legacy",
+        "existing",
+        "प्रोत्साहन"
+      ],
+      "text": "Delhi replaced GBI with upfront capital support for new domestic installations in September 2026. Check the legacy eligibility and commissioning terms for an existing installation. The earlier residential schedule used ₹3 per unit up to 3 kW and ₹2 per unit above 3 kW through 10 kW, over five years.",
+      "url": "https://solar.delhi.gov.in/page/about-delhi-solar-energy-policy"
+    },
+    {
+      "id": "delhi-amendment",
+      "title": "Delhi Solar Policy second amendment",
+      "keywords": [
+        "gbi",
+        "legacy",
+        "existing",
+        "amendment",
+        "capital"
+      ],
+      "text": "The 2026 amendment retains applicable provisions for existing installations while replacing the earlier domestic GBI mechanism for new installations.",
+      "url": "https://mnre.gov.in/static/uploads/2026/11/56fea24f08160826d664085b98184e9c.pdf#page=8"
+    },
+    {
+      "id": "delhi-rwa",
+      "title": "Delhi housing society and RWA assistance",
+      "keywords": [
+        "rwa",
+        "society",
+        "societies",
+        "housing",
+        "common",
+        "11000",
+        "सोसायटी"
+      ],
+      "text": "For eligible group housing or RWA common facilities, Delhi’s state support is ₹11,000 per kWp. Central assistance for eligible facilities is ₹18,000 per kW up to the smaller of 500 kW and 3 kW per dwelling, subject to scheme conditions and capacity already installed.",
+      "url": "https://mnre.gov.in/static/uploads/2026/11/56fea24f08160826d664085b98184e9c.pdf#page=8"
+    },
+    {
+      "id": "rwa-cfa",
+      "title": "Central RWA capacity limits",
+      "keywords": [
+        "rwa",
+        "society",
+        "societies",
+        "common",
+        "18000"
+      ],
+      "text": "Check the National Portal and MNRE guidelines for the common-facility assistance ceiling, the number of dwellings and whether individual rooftop capacity counts toward your project’s cap.",
+      "url": "https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf#page=7"
+    },
+    {
+      "id": "up",
+      "title": "Uttar Pradesh residential top-up",
+      "keywords": [
+        "uttar pradesh",
+        "noida",
+        "ghaziabad",
+        "pvvnl",
+        "up subsidy",
+        "30000",
+        "उत्तर प्रदेश"
+      ],
+      "text": "Uttar Pradesh’s solar policy provides state support of ₹15,000 per kW up to ₹30,000 per eligible consumer. Check availability and approval with UPNEDA and the utility.",
+      "url": "https://invest.up.gov.in/wp-content/uploads/2023/02/Uttar_Pradesh_Solar_Energy_Policy_2022.pdf#page=18"
+    },
+    {
+      "id": "vendor",
+      "title": "PM Surya Ghar vendor verification",
+      "keywords": [
+        "debarred",
+        "vendor",
+        "installer",
+        "verify",
+        "registered",
+        "deactivated",
+        "registration",
+        "विक्रेता"
+      ],
+      "text": "Use the national portal’s registered vendor information for your DISCOM and cross-check current deactivation or debarment information with the implementing authority. A missing vendor record is inconclusive.",
+      "url": "https://pmsuryaghar.gov.in/"
+    },
+    {
+      "id": "maintenance",
+      "title": "Five-year vendor maintenance",
+      "keywords": [
+        "maintenance",
+        "cmc",
+        "warranty",
+        "5 years",
+        "five years"
+      ],
+      "text": "Registered vendors must provide comprehensive maintenance for five years from commissioning under the PM Surya Ghar guidelines. Request this commitment in writing when comparing quotes.",
+      "url": "https://mnre.gov.in/static/uploads/2025/07/5307df6a2e5fa7bdf8a5efa80a5ab29c.pdf#page=15"
+    }
+  ]
+}
