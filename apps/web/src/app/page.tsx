@@ -1,5 +1,7 @@
 "use client";
 
+import { VendorCheck } from "./vendor-check";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -110,5 +112,6 @@ export default function Home() {
       </dl><Link href={`/planner?preset=${active}`} className="button button-amber">Use this scenario <ArrowRight size={17}/></Link></div>
     </div></section>
     <section className="wrap trust"><BadgeCheck size={30}/><div><h2>Know what goes into the estimate</h2><p>PM Surya Ghar support depends on the household, installation and equipment. Use the official programme to confirm eligibility and approved vendors.</p></div><a href={subsidySource} target="_blank" rel="noreferrer" className="text-link">Read programme details <ArrowUpRight size={17}/></a></section>
+  <VendorCheck/>
   </main>;
 }

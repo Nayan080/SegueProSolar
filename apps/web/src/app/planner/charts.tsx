@@ -17,7 +17,7 @@ export function SolarCharts({ model }: { model: Estimate }) {
     <section className="panel chart-panel"><h3>25-year cumulative cash flow</h3>
       <ResponsiveContainer width="100%" height={218} minWidth={0}><AreaChart data={model.cashFlow}>
         <defs><linearGradient id="cash-fill" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#10B981" stopOpacity={.36}/><stop offset="1" stopColor="#10B981" stopOpacity={.03}/></linearGradient></defs>
-        <CartesianGrid vertical={false} stroke="#e6ece7" strokeDasharray="3 3"/><XAxis dataKey="year" tick={{ fontSize: 11 }} axisLine={false} tickLine={false}/><YAxis width={64} tickFormatter={(n) => Math.abs(n) >= 100000 ? `₹${number(n / 100000, 1)}L` : `₹${number(n / 1000)}k`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false}/>
+        <CartesianGrid vertical={false} stroke="#e6ece7" strokeDasharray="3 3"/><XAxis dataKey="year" interval={0} tick={{ fontSize: 11 }} axisLine={false} tickLine={false}/><YAxis width={64} tickFormatter={(n) => Math.abs(n) >= 100000 ? `₹${number(n / 100000, 1)}L` : `₹${number(n / 1000)}k`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false}/>
         <Tooltip labelFormatter={(year) => `Year ${year}`} formatter={(value) => [money(Number(value)), "Cash flow"]}/><Area dataKey="total" stroke="#0D8A65" strokeWidth={2} fill="url(#cash-fill)" isAnimationActive={animate}/>
       </AreaChart></ResponsiveContainer>
       {model.roi25 !== null && <p className="compact"><strong>{number(model.roi25)}%</strong> modelled return on initial outlay at year 25.</p>}

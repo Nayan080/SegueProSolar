@@ -285,3 +285,8 @@ details ul { font-size: 13px; margin: 5px 0; padding-left: 20px; list-style: dis
 .store-overlay { position: fixed; inset: 0; z-index: 1100; background: #0a252780; display: grid; align-items: end; }
 .store-comparison { width: min(100%, 1000px); margin: auto auto 0; max-height: 85vh; overflow: auto; }
 @media (max-width: 760px) { .store-layout { grid-template-columns: 1fr; } }
+.store-cart input:not([type="checkbox"]), .store-cart select { border: 1px solid #809992; border-radius: 6px; padding: 6px; }
+.store-cart input[type="checkbox"] { display: inline-block; }
+.store-line .button { flex-shrink: 0; white-space: nowrap; }
+.store-cart table th, .store-cart table td { padding: 6px; text-align: left; }
+@media (min-width: 1024px) { .planner-grid > .map-panel { position: sticky; top: 80px; align-self: start; } }

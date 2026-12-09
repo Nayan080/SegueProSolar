@@ -1,0 +1,1 @@
+export default function Page() { return <main className="wrap workspace"><h1>Terms of Service</h1><p>Estimates, inventory and installer eligibility require confirmation. Checkout submits an order request with a proposed payment schedule. Confirm warranty, payment and cancellation terms with the fulfilling partner before purchase.</p></main>; }

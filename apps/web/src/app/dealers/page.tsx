@@ -1,5 +1,8 @@
 "use client";
 
+import { Featured, trackFeatured } from "../featured";
+import { VendorCheck } from "../vendor-check";
+
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Building2, ChevronRight, MapPin, SlidersHorizontal, X } from "lucide-react";
@@ -11,6 +14,12 @@ const defaults: Context = { point: defaultSite, label: defaultSite.name, kw: 3, 
 const notPublished = "Ask for quote";
 
 export default function Dealers() {
+  const [featured, setFeatured] = useState<{ id: string; name: string; source: string | null }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/sponsored/dealer", { signal: controller.signal }).then(res => res.json()).then(result => setFeatured(result.featured ?? undefined)).catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [context, setContext] = useState(defaults);
   const [tier, setTier] = useState<DealerTier | "">("");
   const [radius, setRadius] = useState("150");
@@ -69,6 +78,7 @@ export default function Dealers() {
       <a className="text-link" href="https://solar.delhi.gov.in/" target="_blank" rel="noreferrer">Verify on Delhi Solar Portal</a></p>
     {context.kw === 0 && <div className="panel empty-state"><h3>Your plan has no system capacity yet</h3><p>Update the site area or target size in the planner.</p><Link href="/planner" className="button button-dark">Open planner</Link></div>}
     {context.kw > 0 && !list.length && <div className="panel empty-state"><h3>No providers match those filters</h3><button className="button button-outline" onClick={() => { setRadius("all"); setTier(""); setEligibleOnly(false); }}>Show all available providers</button></div>}
+    {featured && <Featured id={featured.id} surface="dealers">{featured.name} {featured.source && <a href={featured.source} onClick={() => trackFeatured(featured.id, "dealers", "click")}>View listing</a>}</Featured>}
     <div className="dealer-grid">{list.map((row) => <article className="panel dealer-card" key={row.id}>
       <div className="dealer-card-top"><span className="step-icon"><Building2 size={20}/></span><span className="source-chip">{tierNames[row.tier]}</span></div>
       <h2>{row.name}</h2><p><MapPin size={15}/> {row.city} · {number(row.km, 1)} km</p>
@@ -80,5 +90,6 @@ export default function Dealers() {
       <div className="dialog-heading"><h2 id="comparison-title">Compare shortlisted dealers</h2><button aria-label="Close comparison" onClick={() => dialog.current?.close()}><X size={23}/></button></div>
       <div className="table-scroll"><table><thead><tr><th scope="col">Detail</th>{compared.map((row) => <th scope="col" key={row.id}>{row.name}</th>)}</tr></thead><tbody>{rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{compared.map((row) => <td key={row.id}>{value(row)}</td>)}</tr>)}</tbody></table></div>
     </dialog>
+  <VendorCheck/>
   </main>;
 }

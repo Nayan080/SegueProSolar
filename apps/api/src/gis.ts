@@ -69,15 +69,38 @@ export function selectBuilding(point: Point, ways: Way[]): BuildingResult {
   };
 }
 
+const verifiedLocalFootprints = (() => {
+  try {
+    const parsed: unknown = JSON.parse(process.env.DELHI_BUILDING_FOOTPRINTS_JSON ?? "[]");
+    return Array.isArray(parsed) ? parsed as Way[] : [];
+  } catch { return []; }
+})();
+
 export async function buildingFootprint(point: Point): Promise<BuildingResult> {
   return buildingCache(`${point.lat.toFixed(6)},${point.lng.toFixed(6)}`, async () => {
-    const response = await fetch(process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter", {
-      method: "POST", signal: AbortSignal.timeout(6000),
-      body: new URLSearchParams({ data: `[out:json][timeout:5];way["building"](around:35,${point.lat},${point.lng});out geom;` }),
-    });
-    if (!response.ok) throw new Error("Overpass unavailable");
-    const result = (await response.json()) as { elements?: Way[]; remark?: string };
-    if (result.remark || !Array.isArray(result.elements)) throw new Error("Overpass returned incomplete data");
-    return selectBuilding(point, result.elements);
+    if (point.lat >= 28.40 && point.lat <= 28.90 && point.lng >= 76.83 && point.lng <= 77.35) {
+      const local = selectBuilding(point, verifiedLocalFootprints);
+      if (local.found) return local;
+    }
+    const mirrors = [...new Set([process.env.OVERPASS_URL, "https://overpass-api.de/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"].filter((url): url is string => !!url))];
+    let unmapped = false;
+    for (const mirror of mirrors) {
+      try {
+        const response = await fetch(mirror, {
+          method: "POST", signal: AbortSignal.timeout(5000),
+          body: new URLSearchParams({ data: `[out:json][timeout:5];way["building"](around:35,${point.lat},${point.lng});out geom;` }),
+        });
+        if (!response.ok) throw new Error("Overpass unavailable");
+        const result = (await response.json()) as { elements?: Array<{ geometry?: Array<{ lat: number; lon: number }> }>; remark?: string };
+        if (result.remark || !Array.isArray(result.elements)) throw new Error("Overpass returned incomplete data");
+        const ways = result.elements.map(way => ({ geometry: way.geometry?.map(({ lat, lon }) => ({ lat, lng: lon })) }));
+        const building = selectBuilding(point, ways);
+        if (building.found) return building;
+        unmapped = true;
+      } catch { continue; }
+    }
+    if (unmapped) return { found: false, reason: "unmapped" } as const;
+    throw new Error("All Overpass endpoints unavailable");
   }).catch(() => ({ found: false, reason: "unavailable" }));
 }

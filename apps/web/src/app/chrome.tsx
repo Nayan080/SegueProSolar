@@ -8,6 +8,7 @@ export function SiteHeader() {
       <nav aria-label="Main navigation">
         <Link href="/#journey">How it works</Link>
         <Link href="/dealers">Find dealers</Link>
+        <Link href="/store">Solar Store</Link>
         <Link href="/planner" className="button button-dark nav-cta">Open planner <ArrowUpRight size={16}/></Link>
       </nav>
     </div>
@@ -17,6 +18,6 @@ export function SiteFooter() {
   return <footer className="site-footer"><div className="wrap footer-inner">
     <Link href="/" className="brand"><span className="logo"><Sun size={20}/></span><span>SeguePro<span>Solar</span></span></Link>
     <p>Solar planning for homes and businesses across India.</p>
-    <Link href="/planner">Plan a site <ArrowUpRight size={15}/></Link>
+    <nav aria-label="Footer navigation"><Link href="/#journey">How it works</Link> · <Link href="/dealers">Find dealers</Link> · <Link href="/store">Solar Store</Link> · <Link href="/planner">Open planner</Link><br/><Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link> · <Link href="/subsidy-disclaimer">Subsidy Disclaimer</Link>{process.env.WHATSAPP_SUPPORT_NUMBER && /^\d{10,15}$/.test(process.env.WHATSAPP_SUPPORT_NUMBER) && <> · <a href={`https://wa.me/${process.env.WHATSAPP_SUPPORT_NUMBER}`}>WhatsApp Support</a></>}</nav>
   </div></footer>;
 }

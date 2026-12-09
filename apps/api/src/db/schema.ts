@@ -80,6 +80,8 @@ export const dealers = pgTable("dealers", {
   avgInstallDays: integer("avg_install_days"),
   rating: numeric("rating", { precision: 2, scale: 1 }),
   isDemo: boolean("is_demo").notNull().default(true),
+  isSponsored: boolean("is_sponsored").notNull().default(false),
+  sponsoredLabel: text("sponsored_label"),
   sourceUrl: text("source_url"),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -119,6 +121,8 @@ export const storeProducts = pgTable("store_products", {
   specGroupId: text("spec_group_id").notNull().references(() => specGroups.id),
   brand: text("brand").notNull(),
   skuCode: text("sku_code").notNull().unique(),
+  isSponsored: boolean("is_sponsored").notNull().default(false),
+  sponsoredLabel: text("sponsored_label"),
   name: text("name").notNull(),
   category: text("category").notNull(),
   isWaareeBenchmark: boolean("is_waaree_benchmark").default(false),
@@ -159,6 +163,8 @@ export const storeOrders = pgTable("store_orders", {
   assignedDealerId: uuid("assigned_dealer_id").references(() => dealers.id),
   customerName: text("customer_name").notNull(),
   customerPhone: text("customer_phone").notNull(),
+  consentAt: timestamp("consent_at", { withTimezone: true }),
+  referralCode: text("referral_code"),
   siteLocation: geographyPoint("site_location"),
   discomCode: text("discom_code"),
   grossTotalInr: integer("gross_total_inr").notNull(),
@@ -181,3 +187,18 @@ export const orderMilestones = pgTable("order_milestones", {
   status: text("status").notNull().default("locked"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 }, (t) => [uniqueIndex("order_milestones_step_uq").on(t.orderId, t.stepNumber)]);
+
+export const deactivatedVendors = pgTable("deactivated_vendors", {
+  name: text("name").primaryKey(),
+  sourceUrl: text("source_url").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const qualifiedLeads = pgTable("qualified_leads", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  kind: text("kind").notNull(),
+  tier: text("lead_tier").notNull(),
+  context: jsonb("site_context").notNull(),
+  contact: jsonb("contact").notNull(),
+  consentAt: timestamp("consent_at", { withTimezone: true }).notNull().defaultNow(),
+});

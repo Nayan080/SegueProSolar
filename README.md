@@ -149,3 +149,17 @@ pnpm build
 Open the store directly or use the planner cart button to carry the site details into a proposed cart. Run `pnpm db:setup` to apply the store migration and load sample catalog offers. Without a database, the catalog and checkout preview work from the bundled data.
 
 Seed offers are illustrative. Production offers need actual stock, verified seller records, and model-level ALMM evidence. Checkout saves an order request and a locked milestone schedule. Payment collection, escrow releases, and supplier dispatch require external integrations.
+
+### Buyer enquiries and vendor records
+
+Apply the latest migration before enabling enquiries. Configure `PARTNER_LEAD_WEBHOOK_URL` only for a trusted recipient of consented quote and site visit requests. Loan enquiries and checkout leads are stored for follow-up.
+
+To import a deactivated list downloaded from PM Surya Ghar, provide a CSV with a `name` column and its official HTTPS source URL:
+
+```powershell
+./scripts/sync-deactivated-vendors.ps1 -CsvPath ./vendors.csv -SourceUrl https://pmsuryaghar.gov.in/
+```
+
+The import adds or updates listed names. Omission from a later file does not reinstate a vendor. Sponsorship is opt-in on the product or dealer record. The public event endpoint writes impression and click events to application logs.
+
+Set `WHATSAPP_SUPPORT_NUMBER` to the verified international support number. The optional `DELHI_BUILDING_FOOTPRINTS_JSON` accepts an attributed OSM building snapshot represented as closed rings of latitude and longitude points. Keep the snapshot current and distributed with its OSM attribution.

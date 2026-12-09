@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { defaultInputs, detectUtilityLocally, estimate, fallbackSolar, monthlyEmi } from "@segueprosolar/shared";
-import { selectBuilding } from "../src/gis.js";
+import { buildingFootprint, selectBuilding } from "../src/gis.js";
 
 test("Delhi and NCR planning polygons resolve to the expected utilities", () => {
   for (const [lat, lng, code] of [
@@ -35,6 +35,8 @@ test("Delhi and UP incentives and loan payments use the expected inputs", () => 
   const legacy = estimate({ ...modeled, delhi: true, legacyGbi: true }, solar);
   assert.equal(legacy.state, 0);
   assert.equal(legacy.firstYearGbi, 3 * legacy.annualKwh);
+  const legacyLarger = estimate({ ...modeled, requestedKw: 5, delhi: true, legacyGbi: true }, solar);
+  assert.equal(legacyLarger.firstYearGbi, 2 * legacyLarger.annualKwh);
   const rwa = estimate({ ...modeled, delhi: true, segment: "rwa", households: 10, requestedKw: 50 }, solar);
   assert.equal(rwa.central, 18000 * 30);
   assert.equal(rwa.state, 11000 * 30);
@@ -43,4 +45,19 @@ test("Delhi and UP incentives and loan payments use the expected inputs", () => 
   assert.equal(estimate({ ...modeled, delhi: true, dcr: false }, solar).central, 0);
   assert.equal(monthlyEmi(120000, 0, 1), 10000);
   assert.ok(Math.abs(monthlyEmi(100000, .12, 1) - 8884.8789) < .01);
+});
+
+test("roof snap fails over and accepts Overpass lon coordinates", async t => {
+  let attempts = 0;
+  const geometry = [
+    [28.63, 77.22], [28.63, 77.2201], [28.6301, 77.2201], [28.6301, 77.22], [28.63, 77.22],
+  ].map(([lat, lon]) => ({ lat, lon }));
+  t.mock.method(globalThis, "fetch", async () => {
+    attempts += 1;
+    return attempts === 1 ? new Response(null, { status: 503 }) : Response.json({ elements: [{ geometry }] });
+  });
+  const result = await buildingFootprint({ lat: 28.63005, lng: 77.22005 });
+  assert.equal(attempts, 2);
+  assert.ok(result.found);
+  assert.deepEqual(result.polygon.coordinates[0][0], [77.22, 28.63]);
 });

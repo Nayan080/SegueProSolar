@@ -1,0 +1,1 @@
+export default function Page() { return <main className="wrap workspace"><h1>Privacy Policy</h1><p>We use the site information and measurements you provide to estimate solar capacity. When you request an order, we store your contact and project details to process it. Map and address lookups use third-party providers, and WhatsApp only opens when you choose to share.</p></main>; }

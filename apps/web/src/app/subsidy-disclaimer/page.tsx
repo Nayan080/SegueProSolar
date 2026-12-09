@@ -1,0 +1,1 @@
+export default function Page() { return <main className="wrap workspace"><h1>Subsidy Disclaimer</h1><p>Central and state subsidy estimates depend on the equipment, project type, installer and approval from the relevant authorities.</p><p><a href="https://pmsuryaghar.gov.in/">PM Surya Ghar</a> · <a href="https://solar.delhi.gov.in/">Delhi Solar Portal</a></p></main>; }

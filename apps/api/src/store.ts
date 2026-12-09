@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { monthlyEmi } from "@segueprosolar/shared";
+import { monthlyEmi, residentialSubsidy, discoms } from "@segueprosolar/shared";
 import catalog from "../../../packages/shared/data/store-catalog.json" with { type: "json" };
+import { settlementSplit } from "../../../packages/shared/payments/razorpay-route.js";
 import { db } from "./db/client.js";
-import { dealers, orderMilestones, sellerOffers, storeOrders, storeProducts } from "./db/schema.js";
+import { dealers, orderMilestones, qualifiedLeads, sellerOffers, storeOrders, storeProducts } from "./db/schema.js";
 
 export const storeCatalog = catalog;
 const mode = z.enum(["subsidized_turnkey", "direct_buy"]);
@@ -16,6 +17,11 @@ export const gisCartSchema = point.extend({
   systemType: z.enum(["on_grid", "hybrid", "off_grid"]),
   discomCode: z.string().max(30),
   sanctionedLoadKw: z.number().min(0).nullish(),
+  isDcr: z.boolean().optional(),
+  usableAreaSqft: z.number().nonnegative().max(1e8).nullable().optional(),
+  confirmStateTopUp: z.boolean().optional(),
+  legacyGbi: z.boolean().optional(),
+  households: z.number().int().min(1).max(100000).optional(),
   bill: z.number().min(0).max(1e9).optional(),
 });
 const cart = z.object({
@@ -30,6 +36,8 @@ const cart = z.object({
   }).optional(),
 });
 const order = cart.extend({
+  consent: z.literal(true),
+  referralCode: z.string().regex(/^SPS-[A-Z0-9]{8,32}$/).optional(),
   customerName: z.string().trim().min(2).max(100),
   customerPhone: z.string().trim().regex(/^\+?[0-9 ()-]{10,18}$/),
 });
@@ -63,6 +71,11 @@ export function getCart(site: z.infer<typeof gisCartSchema>) {
 export function checkCompatibility(input: Cart, items: Selection[], verifiedInstaller = false) {
   const warnings: string[] = [];
   const system = items.find(({ product }) => ["solar_kit", "hybrid_battery", "bulk", "inverter"].includes(product.category))?.product;
+  const inverters = items.filter(({ product }) => ["solar_kit", "hybrid_battery", "bulk", "inverter"].includes(product.category));
+  if (inverters.some(line => line.product.category === "inverter") && inverters.reduce((sum, line) => sum + line.quantity, 0) > 1) {
+    warnings.push("Duplicate inverters: kits already include an inverter. Review standalone inverter quantities.");
+    if (new Set(inverters.map(line => line.product.capacityKw + ":" + line.product.phase)).size > 1) warnings.push("The selected inverters have different capacity or phase ratings.");
+  }
   const panels = items.filter(({ product }) => ["module", "solar_kit", "hybrid_battery", "bulk"].includes(product.category));
   const dcr = panels.length > 0 && panels.every(({ product }) => product.isDcr);
   if (input.site?.segment === "residential" && (!dcr || input.checkoutMode === "direct_buy")) {
@@ -143,6 +156,12 @@ async function offersFor(product: Product, checkoutMode: Cart["checkoutMode"], s
   return rows.map(row => ({ ...row, almm: row.almm === true, install: row.install ?? 0, commission: Number(row.commission) }));
 }
 
+function publicOffer(offer?: Offer) {
+  if (!offer) return null;
+  const { commission: _commission, dealerId: _dealerId, ...details } = offer;
+  return details;
+}
+
 const app = new Hono();
 const read = async (request: { json(): Promise<unknown> }) => request.json().catch(() => null);
 const queryMode = (value?: string) => mode.safeParse(value).data ?? "direct_buy";
@@ -157,7 +176,7 @@ app.get("/products", async c => {
     && (!query.spec_group_id || product.specGroupId === query.spec_group_id)
     && (query.is_dcr === undefined || String(product.isDcr) === query.is_dcr));
   const result = await Promise.all(products.map(async product => ({
-    ...product, offer: (await offersFor(product, queryMode(query.checkout_mode), site).catch(() => []))[0] ?? null,
+    ...product, offer: publicOffer((await offersFor(product, queryMode(query.checkout_mode), site).catch(() => []))[0]),
   })));
   return c.json({ products: result });
 });
@@ -170,16 +189,20 @@ app.get("/products/:id/alternatives", async c => {
   const site = location ? { ...location, segment: "residential" as const, systemType: "on_grid" as const,
     recommendedKw: 3, discomCode: query.discomCode ?? "" } : undefined;
   const products = await Promise.all(rows.map(async product => ({
-    ...product, offer: (await offersFor(product, queryMode(query.checkout_mode), site).catch(() => []))[0] ?? null,
+    ...product, offer: publicOffer((await offersFor(product, queryMode(query.checkout_mode), site).catch(() => []))[0]),
   })));
   products.sort((a, b) => (a.offer?.price ?? a.price) - (b.offer?.price ?? b.price));
   const closest = products.filter(product => product.offer?.km != null)
     .sort((a, b) => a.offer!.km! - b.offer!.km!)[0];
   const longest = Math.max(...products.map(product => product.warranty));
-  return c.json({ products: products.map((product, index) => ({ ...product, badges: [
+  const uniqueLongest = products.filter(product => product.warranty === longest).length === 1;
+  const featured = process.env.DATABASE_URL ? await db.select({ id: storeProducts.skuCode, label: storeProducts.sponsoredLabel })
+    .from(storeProducts).where(and(eq(storeProducts.specGroupId, rows[0]!.specGroupId), eq(storeProducts.isSponsored, true), eq(storeProducts.isActive, true)))
+    .orderBy(storeProducts.skuCode).limit(1).catch(() => []) : [];
+  return c.json({ featured: featured[0] ?? null, products: products.map((product, index) => ({ ...product, badges: [
     ...(index === 0 ? ["Lowest Price"] : []),
     ...(product === closest ? ["Closest Local Stock"] : []),
-    ...(product.warranty === longest ? ["Longest Warranty"] : []),
+    ...(uniqueLongest && product.warranty === longest ? ["Longest Warranty"] : []),
     ...(product.brand === "Waaree" ? ["Waaree Benchmark"] : []),
   ] })) });
 });
@@ -210,7 +233,7 @@ async function quote(input: Cart, items: Selection[]) {
     const isKit = ["solar_kit", "hybrid_battery", "bulk"].includes(product.category);
     const install = input.checkoutMode === "subsidized_turnkey" && isKit ? (offer?.install ?? product.install) * product.capacityKw : 0;
     const total = Math.round(quantity * ((offer?.price ?? product.price) + install));
-    return { id: product.id, name: product.name, brand: product.brand, quantity, total, commission: total * (offer?.commission ?? 5) / 100 };
+    return { id: product.id, name: product.name, brand: product.brand, quantity, total, commission: settlementSplit(total, offer?.commission ?? 5).commissionInr };
   });
   const gross = lines.reduce((sum, line) => sum + line.total, 0);
   const commission = Math.round(lines.reduce((sum, line) => sum + line.commission, 0));
@@ -220,10 +243,27 @@ async function quote(input: Cart, items: Selection[]) {
   const eligibleCapacity = eligible && panelLines.every(({ product, offers }) =>
     product.isDcr && offers.some(offer => offer.dealerId === common?.dealerId && offer.almm))
     ? panelLines.reduce((sum, line) => sum + line.product.capacityKw * line.quantity, 0) : 0;
-  const subsidy = Math.min(gross, Math.round(30000 * Math.min(2, eligibleCapacity) + 18000 * Math.min(1, Math.max(0, eligibleCapacity - 2))));
-  return { lines, gross, commission, subsidy, net: gross - subsidy, emi: Math.round(monthlyEmi(gross, .09, 5)),
+  const site = input.site;
+  const utility = discoms.find(row => row.code === site?.discomCode);
+  const planningCapacity = site && utility && input.checkoutMode === "subsidized_turnkey" && site.systemType !== "off_grid"
+    && site.isDcr !== false && panelLines.length > 0 && panelLines.every(line => line.product.isDcr)
+    && items.some(line => ["solar_kit", "hybrid_battery", "inverter"].includes(line.product.category))
+    ? Math.min(site.recommendedKw, panelLines.reduce((sum, line) => sum + line.product.capacityKw * line.quantity, 0)) : 0;
+  const societyKw = Math.min(planningCapacity, 500, (site?.households ?? 0) * 3);
+  const central = Math.min(gross, Math.round(site?.segment === "rwa" ? societyKw * 18000 : site?.segment === "residential" ? residentialSubsidy(planningCapacity) : 0));
+  const local = utility?.state === "Delhi"
+    ? site?.segment === "rwa" ? societyKw * 11000 : site?.segment === "residential" && !site.legacyGbi ? Math.min(78000, planningCapacity * 26000) : 0
+    : utility && site?.segment === "residential" ? Math.min(utility.stateCap, planningCapacity * utility.statePerKw) : 0;
+  const state = site?.confirmStateTopUp ? Math.round(Math.min(local, gross - central)) : 0;
+  const subsidy = central + state;
+  return { lines, gross, commission, central, state, subsidy, net: gross - subsidy, emi: Math.round(monthlyEmi(gross, .09, 5)),
     partner: common?.partner ?? null, dealerId: common?.dealerId ?? null,
-    compatibility: checkCompatibility(input, items, !!common?.verified), subsidyPending: !!eligible };
+    compatibility: checkCompatibility(input, items, !!common?.verified), subsidyPending: subsidy > 0 && (eligibleCapacity === 0 || state > 0) };
+}
+
+function publicQuote(pricing: Awaited<ReturnType<typeof quote>>) {
+  const { commission: _commission, dealerId: _dealerId, lines, ...totals } = pricing;
+  return { ...totals, lines: lines.map(({ commission: _lineCommission, ...line }) => line) };
 }
 
 app.post("/compatibility-check", async c => {
@@ -231,7 +271,8 @@ app.post("/compatibility-check", async c => {
   if (!parsed.success) return c.json({ error: "Add valid products to your cart." }, 400);
   const items = resolveItems(parsed.data);
   if (!items) return c.json({ error: "The cart contains unknown or duplicate products." }, 400);
-  try { return c.json(await quote(parsed.data, items)); }
+  try { const pricing = await quote(parsed.data, items);
+    return c.json({ ...publicQuote(pricing), milestones: milestonePlan(parsed.data.checkoutMode, pricing.gross) }); }
   catch { return c.json({ error: "Seller quotes are temporarily unavailable." }, 503); }
 });
 
@@ -250,15 +291,21 @@ app.post("/orders", async c => {
       await db.transaction(async tx => {
         await tx.insert(storeOrders).values({
           id, checkoutMode: input.checkoutMode, customerName: input.customerName, customerPhone: input.customerPhone,
+          consentAt: new Date(), referralCode: input.referralCode,
           assignedDealerId: pricing.dealerId, discomCode: input.site?.discomCode,
           siteLocation: input.site ? `SRID=4326;POINT(${input.site.lng} ${input.site.lat})` : undefined,
           grossTotalInr: pricing.gross, estimatedSubsidyInr: pricing.subsidy, netPayableInr: pricing.net,
           platformCommissionInr: pricing.commission, emiMonthlyInr: pricing.emi, itemsSnapshot: pricing.lines,
         });
+        if (input.site) await tx.insert(qualifiedLeads).values({
+          kind: "checkout", tier: input.site.segment === "rwa" || input.site.segment === "residential" ? input.site.segment : "ci_high_value",
+          context: { ...input.site, orderId: id, monthlyBillInr: input.site.bill ?? 0, estimatedBudgetInr: pricing.gross, referralCode: input.referralCode },
+          contact: { name: input.customerName, phone: input.customerPhone },
+        });
         await tx.insert(orderMilestones).values(milestones.map(step => ({ ...step, orderId: id })));
       });
     }
-    return c.json({ id, status, ...pricing, milestones }, 201);
+    return c.json({ id, status, ...publicQuote(pricing), milestones }, 201);
   } catch {
     return c.json({ error: "The order could not be saved. Please try again." }, 503);
   }

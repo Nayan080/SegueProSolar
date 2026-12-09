@@ -22,6 +22,13 @@
       "when": 1796725163808,
       "tag": "0002_abandoned_daredevil",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796789526785,
+      "tag": "0003_first_boom_boom",
+      "breakpoints": true
     }
   ]
 }

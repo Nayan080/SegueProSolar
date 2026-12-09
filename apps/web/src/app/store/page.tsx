@@ -1,5 +1,7 @@
 "use client";
 
+import { LeadActions, shareReport } from "../lead-actions";
+import { Featured, trackFeatured } from "../featured";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -15,9 +17,9 @@ type Product = {
   bom: string[]; badges?: string[]; offer?: { partner: string; km: number | null; days: number; price: number; install: number; demo: boolean; almm: boolean } | null;
 };
 type Item = { id: string; quantity: number };
-type Site = { lat: number; lng: number; recommendedKw: number; discomCode: string; bill?: number };
+type Site = { segment: string; lat: number; lng: number; recommendedKw: number; discomCode: string; bill?: number };
 type Quote = {
-  gross: number; net: number; subsidy: number; commission: number; emi: number; partner: string | null;
+  gross: number; net: number; subsidy: number; central: number; state: number; subsidyPending: boolean; milestones: { label: string; percentage: number; amountInr: number; status: string }[]; emi: number; partner: string | null;
   compatibility: { passes: boolean; warnings: string[] };
 };
 type Confirmation = Quote & { id: string; status: string; milestones: { label: string; percentage: number; amountInr: number; status: string }[] };
@@ -37,7 +39,7 @@ export default function Store() {
   const [products, setProducts] = useState<Product[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [checkoutMode, setMode] = useState("direct_buy");
-  const [comparison, setComparison] = useState<{ source: string; products: Product[] }>();
+  const [comparison, setComparison] = useState<{ source: string; products: Product[]; featured?: { id: string } | null }>();
   const [quote, setQuote] = useState<Quote>();
   const [confirmation, setConfirmation] = useState<Confirmation>();
   const [error, setError] = useState("");
@@ -89,8 +91,8 @@ export default function Store() {
   async function compare(product: Product) {
     setError("");
     try {
-      const data = await request<{ products: Product[] }>("/products/" + product.id + "/alternatives?" + query);
-      setComparison({ source: product.id, products: data.products });
+      const data = await request<{ products: Product[]; featured?: { id: string } | null }>("/products/" + product.id + "/alternatives?" + query);
+      setComparison({ source: product.id, products: data.products, featured: data.featured });
     } catch (e) { setError((e as Error).message); }
   }
 
@@ -102,7 +104,8 @@ export default function Store() {
     const details = new FormData(event.currentTarget);
     try {
       setConfirmation(await request<Confirmation>("/orders", { items, site, checkoutMode,
-        customerName: details.get("name"), customerPhone: details.get("phone") }));
+        referralCode: sessionStorage.getItem("solar-inbound-ref") ?? undefined,
+        consent: details.get("consent") === "on", customerName: details.get("name"), customerPhone: details.get("phone") }));
       sessionStorage.removeItem("solar-store-cart");
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -168,13 +171,17 @@ export default function Store() {
             <ul>{quote.compatibility.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
             {checkoutMode === "direct_buy" && items.some(item => products.some(product => product.id === item.id && product.isDcr && product.install > 0)) &&
               <button className="button button-outline" onClick={() => setMode("subsidized_turnkey")}>Switch to subsidized turnkey</button>}
-            <p>Gross {money(quote.gross)} · Estimated subsidy {money(quote.subsidy)} · Net {money(quote.net)}</p>
+            <p>Gross {money(quote.gross)} · Central subsidy {money(quote.central)} · State capital incentive {money(quote.state)} · Estimated net {money(quote.net)}</p>
+            {quote.subsidyPending && <p>Subsidy estimate is conditional on application approval, equipment verification and installer eligibility. Milestones use the gross price.</p>}
             <p>Estimated EMI {money(quote.emi)}/month at 9% over 5 years{site?.bill ? ` · Current electricity bill ${money(site.bill)}/month` : ""}</p>
-            <p>Platform commission included {money(quote.commission)}</p>
+            {checkoutMode === "subsidized_turnkey" && <table><caption>Proposed milestone payments</caption><tbody>{quote.milestones.map(step => <tr key={step.label}><th scope="row">{step.label}</th><td>{step.percentage}%</td><td>{money(step.amountInr)}</td></tr>)}</tbody></table>}
+            <button className="button button-outline" onClick={() => shareReport(`SegueProSolar cart${site ? ` for ${site.recommendedKw} kW` : ""}: estimated subsidy ${money(quote.subsidy)}, estimated net cost ${money(quote.net)}.`)}>Share report on WhatsApp</button>
+            {site && <LeadActions site={site} budget={quote.gross}/>}
           </div>}
           {items.length > 0 && <form onSubmit={checkout}>
             <label>Name<input name="name" autoComplete="name" required minLength={2} maxLength={100}/></label>
             <label>Phone<input name="phone" type="tel" autoComplete="tel" required minLength={10} maxLength={18}/></label>
+            <label><input name="consent" type="checkbox" required/> I consent to use of my contact and site details to process this order request as described in the <Link href="/privacy">Privacy Policy</Link>.</label>
             <p>Checkout records a request. Milestones remain locked until confirmation.</p>
             <button className="button button-dark" disabled={busy || !quote}>{busy ? "Saving…" : "Submit order request"}</button>
           </form>}
@@ -184,6 +191,9 @@ export default function Store() {
     {comparison && <div className="store-overlay" onClick={() => setComparison(undefined)}>
       <section className="panel store-comparison" role="dialog" aria-modal="true" aria-label="Compare similar brands" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") setComparison(undefined); }}>
         <div className="workspace-heading"><h2>Compare similar brands</h2><button autoFocus className="button button-outline" onClick={() => setComparison(undefined)}>Close</button></div>
+        {comparison.featured && comparison.products.some(row => row.id === comparison.featured?.id) && <Featured id={comparison.featured.id} surface="store">
+          {comparison.products.find(row => row.id === comparison.featured?.id)?.brand} <button className="button button-outline" onClick={() => { trackFeatured(comparison.featured!.id, "store", "click"); add(comparison.featured!.id); setComparison(undefined); }}>Add featured product</button>
+        </Featured>}
         <div className="store-products">{comparison.products.map(product => <article className="panel" key={product.id}>
           <strong>{product.brand}</strong><p>{product.name}</p><p>{money(product.offer?.price ?? product.price)} · {product.warranty} yr indicative warranty</p>
           <p>{product.badges?.join(" · ")}</p>

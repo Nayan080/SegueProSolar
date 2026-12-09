@@ -1,5 +1,6 @@
 "use client";
 
+import { LeadActions, shareReport } from "../lead-actions";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -102,10 +103,14 @@ export default function Planner() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recommendedKw: model.kw, segment: input.segment, systemType: input.system.replace("-", "_"),
-          discomCode: site.discomCode, lat: site.lat, lng: site.lng, sanctionedLoadKw: input.sanctionedKw, bill: input.bill,
+          discomCode: site.discomCode, lat: site.lat, lng: site.lng, sanctionedLoadKw: input.sanctionedKw, bill: input.bill, isDcr: input.dcr,
+          confirmStateTopUp: input.confirmStateTopUp, legacyGbi: input.legacyGbi, households: input.households,
+          usableAreaSqft: area ? area.usableSqm * 10.7639 : null,
         }),
       });
       if (!response.ok) throw new Error("Could not match a cart for this site. Try again or browse the store.");
+      const referral = params.get("ref");
+      if (referral && /^SPS-[A-Z0-9]{8,32}$/.test(referral)) sessionStorage.setItem("solar-inbound-ref", referral);
       sessionStorage.setItem("solar-store-cart", JSON.stringify(await response.json()));
       window.location.assign("/store");
     } catch (error) {
@@ -115,8 +120,7 @@ export default function Planner() {
   }
   const emi = monthlyEmi(model.net, interest / 100, loanYears);
   const annualCo2 = model.annualKwh * .7;
-  const share = new URL("https://wa.me/");
-  share.searchParams.set("text", `SegueProSolar estimate: ${number(model.kw, 1)} kW, ${number(model.annualKwh)} kWh/year, estimated outlay ${money(model.net)}.`);
+  const report = `SegueProSolar estimate: ${number(model.kw, 1)} kW. Subsidy ${money(model.central + model.state)}, estimated outlay ${money(model.net)}, payback ${model.payback === null ? "pending" : `${number(model.payback, 1)} years`}, avoided CO₂ ${number(annualCo2)} kg/year.`;
 
   function applyTariff(code: string, segment = fields.segment) {
     setFields((previous) => withTariff(previous, code, segment));
@@ -346,7 +350,7 @@ export default function Planner() {
     onTileError: () => setMapError(true), onLabelError: () => setLabelError(true) };
   const kpis = [
     ["Recommended size", `${number(model.kw, 1)} kW`], ["Turnkey estimate", money(model.gross)],
-    ["Central subsidy", money(model.central)], ["Est. net outlay", money(model.net)], ["Annual bill savings", money(model.savings)],
+    ["Central subsidy", money(model.central)], ["State capital incentive", money(model.state)], ["Est. net outlay", money(model.net)], ["Annual bill savings", money(model.savings)],
     ["Projected payback", model.payback === null ? "—" : `${number(model.payback, 1)} yr`],
   ];
   const content = <main className="wrap workspace">
@@ -473,7 +477,8 @@ export default function Planner() {
             <div><dt>Illustrative tree-year equivalent</dt><dd>{number(annualCo2 / 22)}</dd></div>
           </dl>
           <p className="compact muted">Planning assumptions: 0.7 kg CO₂ per kWh displaced and 22 kg absorbed per tree per year. Loan fees are excluded.</p>
-          <a className="button button-outline" href={share.toString()} target="_blank" rel="noreferrer">Share estimate on WhatsApp</a>
+          <button className="button button-outline" onClick={() => shareReport(report)}>Share report on WhatsApp</button>
+          <LeadActions site={{ ...site, recommendedKw: model.kw, segment: input.segment, bill: input.bill, usableAreaSqft: area ? area.usableSqm * 10.7639 : null }} budget={model.gross} monthlySavings={model.savings / 12}/>
         </section>
         <section className="panel bom">
           <h3>What’s in the installation</h3>

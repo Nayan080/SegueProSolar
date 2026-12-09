@@ -34,15 +34,33 @@ test("order API prices from the catalog and computes commission", async () => {
     const response = await store.request("/orders", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ checkoutMode: "direct_buy", items: [{ id: "waaree-3kw-dcr", quantity: 2 }],
-        customerName: "Test Buyer", customerPhone: "9999999999", gross: 1 }),
+        consent: true, customerName: "Test Buyer", customerPhone: "9999999999", gross: 1 }),
     });
     assert.equal(response.status, 201);
     const result = await response.json();
     assert.equal(result.gross, 271998);
-    assert.equal(result.commission, 13600);
+    assert.doesNotMatch(JSON.stringify(result), /"[^"]*(?:commission|payout)[^"]*"\s*:/i);
     assert.equal(result.status, "preview");
     assert.equal(result.milestones[0].percentage, 100);
   } finally {
     if (databaseUrl !== undefined) process.env.DATABASE_URL = databaseUrl;
   }
+});
+
+test("turnkey quote calculates conditional central and UP capital incentives and hides commission", async () => {
+  const response = await store.request("/compatibility-check", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ checkoutMode: "subsidized_turnkey", items: [
+      { id: "waaree-3kw-dcr", quantity: 1 }, { id: "inverter-5-1", quantity: 1 },
+    ], site: { lat: 28.6, lng: 77.4, discomCode: "PVVNL", segment: "residential",
+      systemType: "on_grid", recommendedKw: 3, isDcr: true, confirmStateTopUp: true } }),
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.central, 78000);
+  assert.equal(result.state, 30000);
+  assert.equal(result.net, result.gross - 108000);
+  assert.match(result.compatibility.warnings.join(" "), /Duplicate inverters.*different capacity/);
+  assert.deepEqual(result.milestones.map((step: { percentage: number }) => step.percentage), [30, 50, 20]);
+  assert.doesNotMatch(JSON.stringify(result), /"[^"]*(?:commission|payout)[^"]*"\s*:/i);
 });
