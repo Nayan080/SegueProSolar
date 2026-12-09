@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { MobileNavigation } from "./mobile-navigation";
 import { BrandLogo } from "./brand-logo";
-import { ArrowUpRight } from "lucide-react";
-
-function MainLinks() {
-  return <><Link href="/">Home</Link><Link href="/dealers">Dealers</Link><Link href="/store">Solar Store</Link><Link href="/ai">Solar AI</Link><Link href="/contact">Contact</Link><Link href="/planner" className="button button-dark">Planner <ArrowUpRight size={16}/></Link></>;
-}
+import { MainLinks } from "./main-links";
 
 export function SiteHeader() {
   return <header className="site-header">
