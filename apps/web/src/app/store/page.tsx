@@ -3,7 +3,7 @@
 import { LeadActions, shareReport } from "../lead-actions";
 import { Featured, trackFeatured } from "../featured";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { money, monthlyEmi } from "@segueprosolar/shared";
 
@@ -39,6 +39,7 @@ export default function Store() {
   const [products, setProducts] = useState<Product[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [checkoutMode, setMode] = useState("direct_buy");
+  const comparisonDialog = useRef<HTMLDialogElement>(null);
   const [comparison, setComparison] = useState<{ source: string; products: Product[]; featured?: { id: string } | null }>();
   const [quote, setQuote] = useState<Quote>();
   const [confirmation, setConfirmation] = useState<Confirmation>();
@@ -83,6 +84,12 @@ export default function Store() {
       .then(setQuote).catch(e => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [items, site, checkoutMode]);
+
+  useEffect(() => {
+    const dialog = comparisonDialog.current;
+    if (comparison && dialog && !dialog.open) dialog.showModal();
+    if (!comparison && dialog?.open) dialog.close();
+  }, [comparison]);
 
   function add(id: string) {
     setItems(previous => previous.some(item => item.id === id) ? previous : [...previous, { id, quantity: 1 }]);
@@ -174,7 +181,7 @@ export default function Store() {
             <p>Gross {money(quote.gross)} · Central subsidy {money(quote.central)} · State capital incentive {money(quote.state)} · Estimated net {money(quote.net)}</p>
             {quote.subsidyPending && <p>Subsidy estimate is conditional on application approval, equipment verification and installer eligibility. Milestones use the gross price.</p>}
             <p>Estimated EMI {money(quote.emi)}/month at 9% over 5 years{site?.bill ? ` · Current electricity bill ${money(site.bill)}/month` : ""}</p>
-            {checkoutMode === "subsidized_turnkey" && <table><caption>Proposed milestone payments</caption><tbody>{quote.milestones.map(step => <tr key={step.label}><th scope="row">{step.label}</th><td>{step.percentage}%</td><td>{money(step.amountInr)}</td></tr>)}</tbody></table>}
+            {checkoutMode === "subsidized_turnkey" && <div className="table-scroll" tabIndex={0} role="region" aria-label="Milestone payments"><table><caption>Proposed milestone payments</caption><tbody>{quote.milestones.map(step => <tr key={step.label}><th scope="row">{step.label}</th><td>{step.percentage}%</td><td>{money(step.amountInr)}</td></tr>)}</tbody></table></div>}
             <button className="button button-outline" onClick={() => shareReport(`SegueProSolar cart${site ? ` for ${site.recommendedKw} kW` : ""}: estimated subsidy ${money(quote.subsidy)}, estimated net cost ${money(quote.net)}.`)}>Share report on WhatsApp</button>
             {site && <LeadActions site={site} budget={quote.gross}/>}
           </div>}
@@ -188,9 +195,9 @@ export default function Store() {
         </>}
       </aside>
     </div>
-    {comparison && <div className="store-overlay" onClick={() => setComparison(undefined)}>
-      <section className="panel store-comparison" role="dialog" aria-modal="true" aria-label="Compare similar brands" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") setComparison(undefined); }}>
-        <div className="workspace-heading"><h2>Compare similar brands</h2><button autoFocus className="button button-outline" onClick={() => setComparison(undefined)}>Close</button></div>
+    <dialog ref={comparisonDialog} className="store-comparison" aria-labelledby="store-comparison-title" onClose={() => setComparison(undefined)} onClick={event => { if (event.target === event.currentTarget) setComparison(undefined); }}>
+      {comparison && <div className="store-comparison-content">
+        <div className="dialog-heading"><h2 id="store-comparison-title">Compare similar brands</h2><button autoFocus className="button button-outline" onClick={() => setComparison(undefined)}>Close</button></div>
         {comparison.featured && comparison.products.some(row => row.id === comparison.featured?.id) && <Featured id={comparison.featured.id} surface="store">
           {comparison.products.find(row => row.id === comparison.featured?.id)?.brand} <button className="button button-outline" onClick={() => { trackFeatured(comparison.featured!.id, "store", "click"); add(comparison.featured!.id); setComparison(undefined); }}>Add featured product</button>
         </Featured>}
@@ -209,7 +216,7 @@ export default function Store() {
             setComparison(undefined);
           }}>{items.some(item => item.id === comparison.source) ? "Swap in cart" : "Add to cart"}</button>
         </article>)}</div>
-      </section>
-    </div>}
+      </div>}
+    </dialog>
   </main>;
 }

@@ -37,12 +37,12 @@ export default async function LocalSolar(props: Props) {
     segment: "residential", discomCode: code, central: 78000, state: 0, radius: 100, eligibleOnly: false, sort: "distance" }).slice(0, 3);
   const faq = { "@context": "https://schema.org", "@type": "FAQPage",
     mainEntity: [{ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } }] };
-  return <main className="wrap workspace"><h1>3 kW solar price and subsidy in {name}</h1>
+  return <main className="wrap workspace reading-page"><h1>3 kW solar price and subsidy in {name}</h1>
     <p>{utility.name} · indicative household tariff {money(utility.homeRate)}/kWh</p>
-    <table><caption>Indicative residential support</caption><tbody>
+    <div className="table-scroll" tabIndex={0} role="region" aria-label="Indicative residential support"><table><caption>Indicative residential support</caption><tbody>
       <tr><th scope="row">PM Surya Ghar</th><td>Up to ₹78,000</td></tr>
       <tr><th scope="row">State capital incentive</th><td>Up to {money(utility.state === "Delhi" ? 78000 : utility.stateCap)} if eligible</td></tr>
-    </tbody></table>
+    </tbody></table></div>
     <h2>Nearby installers</h2><ul>{dealers.map(dealer => <li key={dealer.id}>{dealer.name}</li>)}</ul>
     <Link href={`/planner?lat=${lat}&lng=${lng}`} className="button button-dark">Plan solar in {name}</Link>
     <h2>{question}</h2><p>{answer}</p>

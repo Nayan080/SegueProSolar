@@ -71,7 +71,20 @@ export default function Planner() {
   const [gps, setGps] = useState<GPSFix | null>(initialGps?.accuracy != null ? { point: initialGps.point, accuracy: initialGps.accuracy } : null);
   const [reverseTarget, setReverseTarget] = useState<Point | null>(initialGps?.point ?? null);
   const [reverseMessage, setReverseMessage] = useState(initialGps ? "Looking up the address for this pin…" : "");
+  const mapSide = useRef<HTMLElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const panel = mapSide.current;
+    if (!panel) return;
+    const update = () => {
+      panel.dataset.sticky = String(window.innerWidth >= 1024 && panel.offsetHeight + 32 <= window.innerHeight);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(panel);
+    window.addEventListener("resize", update);
+    update();
+    return () => { observer.disconnect(); window.removeEventListener("resize", update); };
+  }, []);
   const activeSearch = useRef<AbortController | null>(null);
   const activeReverse = useRef<AbortController | null>(null);
   const manualUtility = useRef<string | null>(null);
@@ -357,7 +370,7 @@ export default function Planner() {
     <div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={14}/> Solar planner</div>
     <div className="workspace-heading"><div><span className="eyebrow"><span/> SITE ASSESSMENT</span><h1>Solar planner</h1><p>Measure your site and see what a solar installation could deliver.</p></div><Link href="/dealers" className="button button-outline">Compare dealers <ArrowRight size={17}/></Link></div>
     <div className="planner-grid">
-      <section className="map-side" aria-label="Site inspection">
+      <section ref={mapSide} className="map-side" aria-label="Site inspection">
         <div className="panel map-panel">
           <div className="map-search" onKeyDown={(event) => { if (event.key === "Escape") { setSearch({ results: [] }); } }}>
             <form className="search-bar" onSubmit={(event) => { event.preventDefault(); void runSearch(query); }}>

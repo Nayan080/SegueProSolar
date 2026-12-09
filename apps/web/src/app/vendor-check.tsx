@@ -5,7 +5,7 @@ type Vendor = { name: string; status: string; source: string | null };
 export function VendorCheck() {
   const [result, setResult] = useState<Vendor[]>();
   const [status, setStatus] = useState("");
-  return <section className="panel"><h2>Check Any Solar Vendor</h2>
+  return <section className="panel vendor-check"><h2>Check Any Solar Vendor</h2>
     <form onSubmit={async event => {
       event.preventDefault();
       const query = String(new FormData(event.currentTarget).get("vendor") ?? "").trim();

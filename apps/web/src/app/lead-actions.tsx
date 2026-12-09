@@ -18,7 +18,7 @@ export function LeadActions({ site, budget, monthlySavings }: { site: Context; b
       <button className="button button-outline" onClick={() => { setStatus(""); setAction("site_visit"); }}>Request site visit</button>
       <button className="button button-outline" onClick={() => { setStatus(""); setAction("loan"); }}>Check solar loan options</button>
     </div>
-    {action && <section className="panel" aria-label="Enquiry details">
+    {action && <section className="panel enquiry-panel" aria-label="Enquiry details">
       <form onSubmit={async event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

@@ -88,8 +88,8 @@ export default function Dealers() {
     </article>)}</div>
     <dialog ref={dialog} className="compare-dialog" aria-labelledby="comparison-title">
       <div className="dialog-heading"><h2 id="comparison-title">Compare shortlisted dealers</h2><button aria-label="Close comparison" onClick={() => dialog.current?.close()}><X size={23}/></button></div>
-      <div className="table-scroll"><table><thead><tr><th scope="col">Detail</th>{compared.map((row) => <th scope="col" key={row.id}>{row.name}</th>)}</tr></thead><tbody>{rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{compared.map((row) => <td key={row.id}>{value(row)}</td>)}</tr>)}</tbody></table></div>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Dealer comparison table"><table><thead><tr><th scope="col">Detail</th>{compared.map((row) => <th scope="col" key={row.id}>{row.name}</th>)}</tr></thead><tbody>{rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{compared.map((row) => <td key={row.id}>{value(row)}</td>)}</tr>)}</tbody></table></div>
     </dialog>
-  <VendorCheck/>
+    <VendorCheck/>
   </main>;
 }
